@@ -1,5 +1,5 @@
 `timescale 1ns/1ns
-module tb_tpm2_hash_spi #(parameter ENABLE_AES_TEST = 0);
+module tb_tpm2_hash_spi #(parameter ENABLE_AES_TEST = 0, ENABLE_GENERATED_AES_TEST=0);
 reg clk=0, clk100=0, rst=0, sck=0, cs=1, mosi=0;
 wire miso, irq;
 always #10 clk=~clk;
@@ -20,13 +20,49 @@ always @(posedge clk) begin
     key_reply_valid <= 0;
 end
 
-TPM_TOP #(.ENABLE_ENCRYPTDECRYPT2(ENABLE_AES_TEST)) dut(.CLOCK_50(clk),.RESET_n(rst),
+TPM_TOP #(.ENABLE_ENCRYPTDECRYPT2(ENABLE_AES_TEST),
+ .ENABLE_AES_KEY_FIXTURE(ENABLE_AES_TEST && !ENABLE_GENERATED_AES_TEST),
+ .ENABLE_INTERNAL_KEYGEN(ENABLE_GENERATED_AES_TEST), .ENABLE_AES_SLOT_CONSUMER(ENABLE_GENERATED_AES_TEST)) dut(.CLOCK_50(clk),.RESET_n(rst),
 .SPI_CLOCK(sck),.SPI_CS_n(cs),.SPI_RST_n(rst),.SPI_MOSI(mosi),.SPI_MISO(miso),.SPI_PIRQ_n(irq),
 .aes_key_request_o(key_request), .aes_key_request_ready_i(1'b1), .aes_key_handle_o(key_handle),
 .aes_key_reply_valid_i(key_reply_valid), .aes_key_reply_ready_o(key_reply_ready),
-.aes_resolved_key_i(KEY), .aes_key_reply_code_i(key_reply_code));
+.aes_resolved_key_i(KEY), .aes_key_reply_code_i(key_reply_code), .aes_slot_allow_i(allow_use));
+reg keygen_fixture_request=0, random_fixture_valid=0;
+generate if(ENABLE_GENERATED_AES_TEST) begin : generated_slot_fixture
+  // Public simulation fixture at the conditioned source boundary, never RTL
+  // fallback logic or a host command. Full keygen and protected slot are real.
+  initial begin
+    force dut.ee.keygen_request_i=keygen_fixture_request;
+    force dut.ee.keygen_profile_i=2'd1;
+    force dut.ee.keygen_allow_i=1'b1;
+    force dut.random_data=KEY;
+    force dut.random_valid=random_fixture_valid;
+    force dut.rng_fault=1'b0;
+  end
+  always @(posedge clk) random_fixture_valid<=rst && dut.random_request && !random_fixture_valid;
+  task automatic check_complete;
+    wait(!dut.aes_command_enabled.aes_command.busy_o && !dut.ee.aes_slot_reserved_o);
+    if(!dut.ee.keygen_slot_valid_o) $fatal(1,"SPI consumption destroyed generated key");
+    for(integer j=0;j<40;j++) if(dut.aes_command_enabled.aes_command.payload[j]!==0)
+      $fatal(1,"SPI response copy did not release/erase owned scratch");
+    $display("TPM2_GENERATED_AES_SPI_PASS commands=5 external_key_requests=0 scratch=40");
+  endtask
+end else begin : generated_slot_fixture
+  task automatic check_complete; begin end endtask
+end endgenerate
 reg [7:0] packet[0:89], response[0:89];
 reg passed=0;
+integer engine_hash_starts=0, engine_hash_replies=0;
+always @(posedge clk) if (rst) begin
+  if (dut.ee.current_state_o == 10 && dut.ee.active_code == 32'h17d)
+    engine_hash_starts <= engine_hash_starts+1;
+  if (dut.hash_request && (!dut.ee.hash_active || dut.ee.current_state_o != 11))
+    $fatal(1,"SPI Hash bypassed execution engine");
+  if (dut.ee.response_valid_o && dut.ee.hash_active && dut.ee.active_code == 32'h17d) begin
+    if (dut.ee.current_state_o != 9) $fatal(1,"Hash reply outside engine completion");
+    engine_hash_replies <= engine_hash_replies+1;
+  end
+end
 task automatic shift(input [7:0] val,output reg [7:0] got);
   for(integer i=7;i>=0;i=i-1) begin
     mosi=val[i]; #33; sck=1; got[i]=miso; #33; sck=0;
@@ -104,6 +140,8 @@ initial begin
  #3; rst=1; #7; rst=0; #200; rst=1; #1000;
  write_one(16'h0000,8'h02); transfer(1,16'h0000,1);
  if (response[0] !== 8'ha1) $fatal(1,"Locality 0 was not granted");
+ repeat (4) begin
+ write_one(16'h0018,8'h40);
  write_one(16'h0018,8'h40);
  {packet[0],packet[1],packet[2],packet[3],packet[4],packet[5],packet[6],packet[7],packet[8],packet[9],packet[10],packet[11]}=96'h80010000000c000001440000;
  transfer(0,16'h0024,10); packet[0]=0; packet[1]=0; transfer(0,16'h0024,2);
@@ -118,14 +156,27 @@ initial begin
  $fatal(1,"Bad hash header %h",{response[0],response[1],response[2],response[3],response[4],response[5],response[6],response[7],response[8],response[9],response[10],response[11]});
  for(integer n=0;n<32;n=n+1) if(response[12+n]!==ABC[255-n*8 -:8]) $fatal(1,"Wrong digest byte %d",n);
  if({response[44],response[45],response[46],response[47],response[48],response[49],response[50],response[51]}!==64'h8024400000070000) $fatal(1,"Bad ticket");
+ end
+ $display("TPM2_HASH_SPI_ENGINE_ROUTE starts=%0d replies=%0d",engine_hash_starts,engine_hash_replies);
+ if (engine_hash_starts != 4 || engine_hash_replies != 4)
+   $fatal(1,"Expected four engine-owned SPI Hash commands, starts=%0d replies=%0d",
+          engine_hash_starts,engine_hash_replies);
  if (ENABLE_AES_TEST) begin
+   if(ENABLE_GENERATED_AES_TEST) begin
+     wait(dut.ee.keygen_ready_o); @(negedge clk); keygen_fixture_request=1;
+     @(negedge clk); keygen_fixture_request=0;
+     wait(dut.ee.keygen_slot_valid_o);
+   end
    aes_packet(0,32'h80000000,PLAINTEXT,0,0);
    aes_packet(1,32'h80000000,CIPHERTEXT,0,0);
    aes_packet(0,32'h80000001,PLAINTEXT,0,32'h18b);
    allow_use=0;
    aes_packet(0,32'h80000000,PLAINTEXT,0,32'h9a2);
    aes_packet(0,32'h80000000,PLAINTEXT,1,32'h144);
-   if (lookups != 4) $fatal(1,"Expected four key requests, got %0d",lookups);
+   if (lookups != (ENABLE_GENERATED_AES_TEST ? 0 : 4)) $fatal(1,"Wrong external fixture requests %0d",lookups);
+   if(ENABLE_GENERATED_AES_TEST) begin
+     generated_slot_fixture.check_complete();
+   end
    $display("TPM2_ENCRYPTDECRYPT2_SPI_PASS");
  end else begin
    aes_packet(0,32'h80000000,PLAINTEXT,0,32'h143);
