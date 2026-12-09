@@ -1,3 +1,8 @@
+# File: test_reference.py
+# Purpose: Checks reference behavior and reports failures.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Filename: test_reference.py
 # Authors: Aaron Grossman; Project contributors; see Git history.
 # Date: 2026-10-13
