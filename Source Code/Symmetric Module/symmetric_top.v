@@ -1,3 +1,8 @@
+// File: symmetric_top.v
+// Purpose: Connect symmetric operation control, key derivation, AES, and RAM interfaces.
+// Original author: Makeda Solomon
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: symmetric_top.v
 // Author: Makeda Solomon; refactor assisted by Codex
 // Date: October 13, 2026
