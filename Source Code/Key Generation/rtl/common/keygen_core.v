@@ -1,3 +1,8 @@
+// File: keygen_core.v
+// Purpose: Connects AES and selectable RSA workers to the request, generation, result and cleanup interfaces.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: keygen_core.v
 // Modules: keygen_core
 // Authors: Aaron Grossman; Project contributors; see Git history.
