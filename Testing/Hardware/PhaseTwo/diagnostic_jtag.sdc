@@ -11,16 +11,25 @@ if {[get_collection_size $tck] == 1} {
 
     # USB-Blaster III guide 864466, Table 10 (target perspective, 30 MHz):
     # TDI/TMS setup 16.47/16.79 ns, hold 16.49 ns, target TCO at most 5.95 ns.
-    # Keep the more restrictive 30 MHz input windows with 1 ns board margin.
-    set_input_delay -clock altera_reserved_tck -max [expr {$tck_period - 15.47}] [get_ports altera_reserved_tdi]
-    set_input_delay -clock altera_reserved_tck -min 15.49 [get_ports altera_reserved_tdi]
-    set_input_delay -clock altera_reserved_tck -max [expr {$tck_period - 15.79}] [get_ports altera_reserved_tms]
-    set_input_delay -clock altera_reserved_tck -min 15.49 [get_ports altera_reserved_tms]
+    # The adapter drives TDI and TMS on falling TCK. Convert the target's
+    # rising-edge setup and hold windows to that launch edge and reserve
+    # 1 ns for board skew. The divider changes the period, keeping this
+    # launch convention. The falling-edge model covers the hard TDI-to-TDO
+    # route and the regular rising-edge input captures.
+    set reference_half_period 16.667
+    set board_margin 1.0
+    set input_min [expr {16.49 - $reference_half_period - $board_margin}]
+    set tdi_max [expr {$reference_half_period - 16.47 + $board_margin}]
+    set tms_max [expr {$reference_half_period - 16.79 + $board_margin}]
+    set_input_delay -clock altera_reserved_tck -clock_fall -max $tdi_max [get_ports altera_reserved_tdi]
+    set_input_delay -clock altera_reserved_tck -clock_fall -min $input_min [get_ports altera_reserved_tdi]
+    set_input_delay -clock altera_reserved_tck -clock_fall -max $tms_max [get_ports altera_reserved_tms]
+    set_input_delay -clock altera_reserved_tck -clock_fall -min $input_min [get_ports altera_reserved_tms]
 
     # With the onboard divider-selected TCK and unchanged sampler phase,
     # 15 MHz permits an extra half-period over 30 MHz. Retain 1 ns margin.
     # Sources: guide 864466 Figures 16-17 and FT2232H data sheet section 4.6.
-    set tdo_budget [expr {5.95 + ($tck_period - 33.334) / 2.0 - 1.0}]
+    set tdo_budget [expr {5.95 + $tck_period / 2.0 - $reference_half_period - $board_margin}]
     set_output_delay -clock altera_reserved_tck -clock_fall -max [expr {$tck_period - $tdo_budget}] [get_ports altera_reserved_tdo]
     set_output_delay -clock altera_reserved_tck -clock_fall -min 0.0 [get_ports altera_reserved_tdo]
     derive_clock_uncertainty
