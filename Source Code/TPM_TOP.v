@@ -123,6 +123,9 @@ module	TPM_TOP #(parameter IP_TYPE = 0, parameter DEVICE_FAMILY = "Agilex 5",
     wire slot_lookup_ready, slot_lookup_reply;
     wire [31:0] slot_lookup_code;
     wire [255:0] slot_lookup_key;
+    // With neither slot nor fixture selected, complete lookup with a handle error
+    // and zero key data. Phase 3 object management must supply authorized keys;
+    // the always-ready fallback is an error response, not permission to use a key.
     assign aes_lookup_ready = use_slot ? slot_lookup_ready :
         ENABLE_AES_KEY_FIXTURE ? aes_key_request_ready_i : 1'b1;
     assign aes_lookup_reply = use_slot ? slot_lookup_reply :
@@ -195,6 +198,8 @@ module	TPM_TOP #(parameter IP_TYPE = 0, parameter DEVICE_FAMILY = "Agilex 5",
         .raw_data_i(hash_data), .raw_valid_i(hash_valid), .raw_end_i(hash_end),
         .raw_ready_o(hash_ready), .raw_digest_o(hash_digest),
         .raw_digest_valid_o(hash_digest_valid), .raw_digest_ready_i(hash_digest_ready),
+        // Phase 3 session/KDFa control will drive HMAC key/message handshakes
+        // and consume its digest. Keep start/valid/ready low until that owner exists.
         .hmac_start_en_i(1'b0), .hmac_key_data_i(8'd0),
         .hmac_key_valid_i(1'b0), .hmac_key_end_i(1'b0),
         .hmac_message_data_i(8'd0), .hmac_message_valid_i(1'b0),
@@ -241,6 +246,8 @@ module	TPM_TOP #(parameter IP_TYPE = 0, parameter DEVICE_FAMILY = "Agilex 5",
 		.clock_i(CLOCK_50), .reset_n_i(rst_n),
 		.keyStart_n_i(~(execStart && !scoped_command_en)), .tpm_cc_i(commandCode[15:0]),
 		.cmd_param_i({commandParam[39:8], commandParam[0]}), .orderlyInput_i(orderlyInput),
+		// Legacy startup placeholder, not proof of completed initialization.
+		// Phase 3 startup/self-test control must drive actual initialization status.
 		.initialized_i(1'b1), .authHierarchy_i(commandParam[39:8]),
 		.executionEng_rc_i(ee_responseCode), .locality_i(locality),
 		.testsRun_i(testsRun), .testsPassed_i(testsPassed),
@@ -263,14 +270,25 @@ module	TPM_TOP #(parameter IP_TYPE = 0, parameter DEVICE_FAMILY = "Agilex 5",
         .PCR_EXTEND_LOCALITY_MASK(PCR_EXTEND_LOCALITY_MASK)) ee
 	(
 		// No host access to the fixture or private consumer.
+        // Phase 3 object/command control owns request, profile, ID and authorization.
+        // Request and allow stay low so enabling the core alone cannot create keys.
         .keygen_request_i(1'b0), .keygen_profile_i(2'd0), .keygen_id_i(32'd0), .keygen_allow_i(1'b0),
+        // No lifecycle controller is attached: completion is always accepted,
+        // release stays inactive, and the unused private read address is zero.
+        // Phase 3 must consume status and drive release; private data stays internal.
         .keygen_completion_ready_i(1'b1), .keygen_release_i(1'b0), .keygen_private_address_i(8'd0),
+        // These lifecycle enables are fixed high, not authorization decisions.
+        // Phase 3 must review them with its result/ownership/terminal handling.
         .keygen_result_enable_i(1'b1), .keygen_ownership_enable_i(1'b1), .keygen_terminal_enable_i(1'b1),
         .aes_slot_request_i(use_slot && aes_lookup), .aes_slot_handle_i(aes_lookup_handle),
         .aes_slot_allow_i(aes_slot_allow_i), .aes_slot_request_ready_o(slot_lookup_ready),
         .aes_slot_reply_o(slot_lookup_reply), .aes_slot_reply_ready_i(aes_lookup_reply_ready),
         .aes_slot_key_o(slot_lookup_key), .aes_slot_code_o(slot_lookup_code),
         .aes_slot_release_i(aes_key_release), .aes_slot_reserved_o(),
+        // Phase 3 authorized RSA command control will drive request/operand streams
+        // and consume result/completion. All handshakes stay low without an owner.
+        // ENABLE_RSA_SLOT_CONSUMER also remains at the engine default (disabled);
+        // this top does not yet expose that parameter. Flags alone do not connect it.
         .rsa_request_valid_i(1'b0),.rsa_request_id_i(32'd0),.rsa_allow_i(1'b0),.rsa_operation_i(2'd0),
         .rsa_operand_valid_i(1'b0),.rsa_operand_data_i(32'd0),.rsa_operand_last_i(1'b0),
         .rsa_result_ready_i(1'b0),.rsa_completion_ready_i(1'b0),
@@ -284,21 +302,34 @@ module	TPM_TOP #(parameter IP_TYPE = 0, parameter DEVICE_FAMILY = "Agilex 5",
 		.session0_hmac_size_i(sessionHmacSize0), .session1_hmac_size_i(sessionHmacSize1), .session2_hmac_size_i(sessionHmacSize2), 
 		
 		.session0_valid_i(sessionValid0), .session1_valid_i(sessionValid1), .session2_valid_i(sessionValid2), 
+		// Legacy session/authentication and parameter-processing success stubs below
+		// preserve inherited behavior; they are NOT safe authorization decisions.
+		// Phase 3 session/policy, unmarshal and parameter-decryption controllers must
+		// drive real results; pcrSelect_i needs the applicable decoded PCR selection.
 		.authorization_size_i(authSize), .session_loaded_i(1'b1), 
 		.max_session_amount_i(16'd3), .auth_session_i(1'b1), .auth_necessary_i(1'b1), 
 		.authHandle_i(handle0), .pcrSelect_i(), .auth_done_i(1'b1),
 		.auth_success_i(1'b1), .param_decrypt_success_i(1'b1), .param_decrypt_fail_i(1'b0),
 		.param_unmarshall_success_i(1'b1), .param_unmarshall_fail_i(1'b0), 
+		// Phase 3 startup/command execution must supply actual completion and status;
+		// these immediate-success constants only preserve the legacy path.
 		.execution_startup_done_i(1'b1), .execution_response_code_i(32'd0), 
 		
+		// Legacy NV presence/hierarchy placeholders: no persistent store is queried.
+		// Phase 3 NV/object management must drive enables, indices, attributes,
+		// presence and hierarchy from validated state rather than these constants.
 		.nv_phEnableNV_in_i(1'b1), .nv_shEnable_in_i(1'b1), 
 		.nv_ehEnable_in_i(1'b1), .tpm_nv_index_i(32'd0), 
 		.nv_index_attributes_i(32'd0), .nv_object_present_i(1'b1), 
 		.nv_index_present_i(1'b1), .entity_hierarchy_i(32'd0), 
 		
+		// Phase 3 persistence/object allocation owns orderly state, capacity and
+		// loaded-object metadata; current constants do not establish object existence.
 		.mem_orderly_i(16'd0), .ram_available_i(1'b1), 
 		.loaded_object_present_i(1'b1), .object_attributes_i(32'd0), 
 		
+		// Phase 3 self-test controller supplies these bitmaps. Zero is a placeholder,
+		// not evidence that all required self-tests ran or passed.
 		.st_testsRun_i(16'd0), .st_testsPassed_i(16'd0), 
 		.st_untested_i(16'd0),
 		
@@ -306,6 +337,7 @@ module	TPM_TOP #(parameter IP_TYPE = 0, parameter DEVICE_FAMILY = "Agilex 5",
 		.startup_type_i(startup_type), .phEnable_i(phEnable), 
 		.phEnableNV_i(phEnableNV), .shEnable_i(shEnable), 
 		.ehEnable_i(ehEnable), .shutdownSave_i(shutdownSave), 
+		// Legacy immediate completion: Phase 3 command workers must drive real done.
 		.command_done_i(1'b1), .testsPassed_o(testsPassed), 
 		.untested_o(untested), .nv_phEnableNV_o(nv_phEnableNV), 
 		.nv_shEnable_o(nv_shEnable), .nv_ehEnable_o(nv_ehEnable), 
