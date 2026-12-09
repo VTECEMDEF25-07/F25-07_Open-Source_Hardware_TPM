@@ -1,3 +1,8 @@
+// File: keygen_pair_check.v
+// Purpose: Validates RSA key-pair relationships and clears private intermediate arithmetic state.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: keygen_pair_check.v
 // Modules: keygen_pair_check
 // Authors: Aaron Grossman; Project contributors; see Git history.

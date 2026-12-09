@@ -1,3 +1,8 @@
+// File: keygen_math.v
+// Purpose: Executes shared limb arithmetic, Montgomery multiplication and exponentiation in private scratch memory.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: keygen_math.v
 // Modules: keygen_math
 // Authors: Aaron Grossman; Project contributors; see Git history.
