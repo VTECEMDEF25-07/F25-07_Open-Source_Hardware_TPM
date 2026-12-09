@@ -1,3 +1,8 @@
+// File: tb_keygen_math_small.sv
+// Purpose: Checks keygen math small behavior and reports failures.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: tb_keygen_math_small.sv
 // Modules: tb_keygen_math_small
 // Authors: Aaron Grossman; Project contributors; see Git history.
