@@ -122,3 +122,7 @@ Phase One now owns the no-session `TPM2_PCR_Read` and `TPM2_GetCapability`
 `TPM_CAP_PCRS` forms. They use the PCR bank inside `shared_hash`.
 See [PCR profile and wire tests](PCR_PROFILE.md) for selection limits,
 update-counter semantics, startup behavior, and validation limits.
+
+## AI use and attribution
+
+See the [AI Use Statement](AI_DISCLOSURE.md) for the tool, purpose, extent, method, verification, and supporting file credits.
