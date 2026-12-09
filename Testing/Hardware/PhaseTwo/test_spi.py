@@ -22,6 +22,7 @@ ACCESS, STATUS, FIFO, DID_VID = 0x0000, 0x0018, 0x0024, 0x0F00
 TPM_HEADER = struct.Struct(">HII")
 NO_SESSIONS = 0x8001
 SESSIONS = 0x8002
+RESEED_REQUESTS = 1026
 
 
 @contextmanager
@@ -226,6 +227,40 @@ def startup(tpm, checks):
     checks["startup"] = {"type": "TPM_SU_CLEAR"}
 
 
+def getrandom_block(tpm, requested=32):
+    body = tpm.command(0x17B, struct.pack(">H", requested))
+    if len(body) != 34 or body[:2] != b"\x00\x20":
+        raise RuntimeError("TPM2_GetRandom did not return a 32-byte TPM2B")
+    block = body[2:]
+    if block == bytes(32):
+        raise RuntimeError("TPM2_GetRandom returned an all-zero block")
+    return block
+
+
+def reseed_acceptance(tpm, checks):
+    startup(tpm, checks)
+    observed = set()
+    rolling = sha256()
+    started = time.monotonic()
+    try:
+        for request in range(1, RESEED_REQUESTS + 1):
+            try:
+                block = getrandom_block(tpm)
+            except (OSError, RuntimeError) as error:
+                raise RuntimeError(f"GetRandom request {request}: {error}") from error
+            digest = sha256(block).digest()
+            if digest in observed:
+                raise RuntimeError(f"GetRandom request {request} returned a duplicate block")
+            observed.add(digest)
+            rolling.update(block)
+    finally:
+        checks["reseed_run"] = {
+            "blocks_checked": len(observed),
+            "elapsed_seconds": round(time.monotonic() - started, 3),
+            "rolling_sha256": rolling.hexdigest(),
+        }
+
+
 def acceptance(tpm, checks):
     startup(tpm, checks)
     message = b"abc"
@@ -250,11 +285,9 @@ def acceptance(tpm, checks):
 
     samples = []
     for request in (32, 33):
-        body = tpm.command(0x17B, struct.pack(">H", request))
-        expect("TPM2_GetRandom TPM2B size and framing", (len(body), body[:2]), (34, b"\x00\x20"))
-        sample = body[2:]
-        if sample == bytes(32) or sample in samples:
-            raise RuntimeError("TPM2_GetRandom returned an all-zero or repeated sample")
+        sample = getrandom_block(tpm, request)
+        if sample in samples:
+            raise RuntimeError("TPM2_GetRandom returned a repeated block")
         samples.append(sample)
     checks["getrandom"] = {"requested": [32, 33], "returned": [32, 32],
                            "sample_sha256": [sha256(sample).hexdigest() for sample in samples]}
@@ -345,16 +378,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", required=True, help="Exact FT232H SPI adapter serial")
     parser.add_argument("--detect", action="store_true", help="List the matching adapter without opening it")
-    parser.add_argument("--hz", choices=SPI_RATES, type=int, default=100_000)
+    parser.add_argument("--hz", choices=SPI_RATES, type=int, help="SPI clock (default 100 kHz, or 15 MHz for --reseed-run)")
     parser.add_argument("--sof", type=Path, help="Path to the already-programmed volatile image for the record")
     parser.add_argument("--output", type=Path, help="New JSON evidence file")
-    aes_modes = parser.add_mutually_exclusive_group()
-    aes_modes.add_argument("--aes-kat", action="store_true", help="Run only the AES-256 SPI fixture KAT")
-    aes_modes.add_argument("--live-aes", action="store_true", help="Test JTAG live AES generation after SPI Startup")
-    aes_modes.add_argument("--live-rsa", action="store_true", help="Test fresh RSA2048 generation and public/private round trip after Startup")
+    test_modes = parser.add_mutually_exclusive_group()
+    test_modes.add_argument("--aes-kat", action="store_true", help="Run only the AES-256 SPI fixture KAT")
+    test_modes.add_argument("--live-aes", action="store_true", help="Test JTAG live AES generation after SPI Startup")
+    test_modes.add_argument("--live-rsa", action="store_true", help="Test fresh RSA2048 generation and public/private round trip after Startup")
+    test_modes.add_argument("--reseed-run", action="store_true",
+                            help="Check 1,026 consecutive 32-byte GetRandom responses after one Startup")
     parser.add_argument("--idle-seconds", type=float, default=0, help="Wait after Startup before testing live key generation")
     parser.add_argument("--quartus-bin", type=Path, default=Path("C:/altera_pro/26.1/quartus/bin64"))
     args = parser.parse_args()
+    hz = args.hz or (15_000_000 if args.reseed_run else 100_000)
     driver = D2xx()
     if args.detect:
         print(json.dumps(driver.find(args.serial), indent=2))
@@ -372,6 +408,8 @@ def main():
         suite = "aes-256-cfb128-kat"
     if live_mode:
         suite = live_mode + "-generation"
+    if args.reseed_run:
+        suite = "getrandom-reseed-run"
 
     with args.sof.open("rb") as image:
         sof_sha256 = file_digest(image, "sha256").hexdigest()
@@ -379,7 +417,7 @@ def main():
         "utc": datetime.now(timezone.utc).isoformat(),
         "requested_adapter_serial": args.serial,
         "spi_mode": 0,
-        "spi_hz": args.hz,
+        "spi_hz": hz,
         "expected_sof_sha256": sof_sha256,
         "tester_sha256": sha256(Path(__file__).read_bytes()).hexdigest(),
         "suite": suite,
@@ -393,12 +431,14 @@ def main():
                 driver.call("OpenEx", args.serial.encode("ascii"), 1, c.byref(handle))
                 clean.callback(driver.call, "Close", handle)
                 clean.callback(driver.call, "SetBitMode", handle, 0, 0)
-                spi = Spi(driver, handle, args.hz)
+                spi = Spi(driver, handle, hz)
                 clean.callback(spi.pins, 0x18)
                 spi.reset_tpm()
                 tpm = Tpm(spi)
                 if args.aes_kat:
                     aes_acceptance(tpm, evidence["checks"], quartus_stp)
+                elif args.reseed_run:
+                    reseed_acceptance(tpm, evidence["checks"])
                 elif live_mode:
                     startup(tpm, evidence["checks"])
                     evidence["idle_seconds_after_startup"] = args.idle_seconds
