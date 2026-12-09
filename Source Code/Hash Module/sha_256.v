@@ -1,3 +1,8 @@
+// File: sha_256.v
+// Purpose: Connect the SHA-256 buffering, padding, scheduling, and compression datapath.
+// Original author: Kyra Warncke
+// AI assistance: Codex standardized this header; no implementation change.
+
 // sha_256.v
 // modules:
 //	sha_256

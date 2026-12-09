@@ -1,3 +1,8 @@
+// File: hash_subsystem.v
+// Purpose: Connect shared SHA-256, HMAC-SHA256, and PCR-bank services.
+// Original author: Kyra Warncke
+// AI assistance: Codex standardized this header; no implementation change.
+
 // hash_subsystem.v
 // modules:
 //	hash_subsystem

@@ -1,3 +1,8 @@
+// File: sha256_controller.v
+// Purpose: Sequence SHA-256 message processing and digest completion.
+// Original author: Kyra Warncke
+// AI assistance: Codex standardized this header; no implementation change.
+
 // sha256_controller.v
 // modules:
 //	sha256_controller

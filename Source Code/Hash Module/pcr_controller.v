@@ -1,3 +1,8 @@
+// File: pcr_controller.v
+// Purpose: Hash the current PCR and new measurement, then store the digest.
+// Original author: Makeda Solomon
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: pcr_controller.v
 // Author: Makeda Solomon; refactor assisted by Codex
 // Date: November 09, 2026

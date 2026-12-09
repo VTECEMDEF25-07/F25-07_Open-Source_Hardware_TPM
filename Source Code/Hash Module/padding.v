@@ -1,3 +1,8 @@
+// File: padding.v
+// Purpose: Pad partial SHA-256 messages and append their lengths.
+// Original author: Kyra Warncke (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 // SHA-256 Padding Module
 // Takes 512-bit input of partial data block, numbers of partial bytes, and message length
 // Checks if message should be one block or two

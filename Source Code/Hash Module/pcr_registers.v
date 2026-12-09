@@ -1,3 +1,8 @@
+// File: pcr_registers.v
+// Purpose: Store one SHA-256 PCR bank with two indexed reads and one write port.
+// Original author: Makeda Solomon
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: pcr_registers.v
 // Author: Codex, Makeda Solomon
 // Date: November 9, 2026

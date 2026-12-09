@@ -1,3 +1,8 @@
+// File: hash_engine.v
+// Purpose: Route requester byte streams through the shared SHA-256 engine.
+// Original author: Kyra Warncke
+// AI assistance: Codex standardized this header; no implementation change.
+
 // hash_engine.v
 // modules:
 //	hash_engine
