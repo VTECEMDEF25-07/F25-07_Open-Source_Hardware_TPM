@@ -106,3 +106,7 @@ section of the [TCG TPM library](https://www.trustedcomputinggroup.org/resources
 
 See the [simulation guide](../../Testing/Simulation/Symmetric%20Module/README.md)
 for the standalone worker, KDFa, session-controller and unified top tests.
+
+## AI use and attribution
+
+See the [AI Use Statement](AI_DISCLOSURE.md) for the tool, purpose, extent, method, verification, and supporting file credits.
