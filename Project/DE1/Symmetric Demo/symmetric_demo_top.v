@@ -1,3 +1,8 @@
+// File: symmetric_demo_top.v
+// Purpose: Board-level visual demo wrapper for symmetric module behavior.
+// Original author: Makeda Solomon (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 ////////////////////////////////////////////////////////////////////////////////////////
 // Filename:     symmetric_demo_top.v
 // Description:  Board-level visual demo wrapper for symmetric module behavior.
