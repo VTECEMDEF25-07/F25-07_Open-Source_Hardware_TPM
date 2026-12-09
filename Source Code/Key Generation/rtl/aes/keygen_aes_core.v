@@ -1,3 +1,8 @@
+// File: keygen_aes_core.v
+// Purpose: Assembles AES-128 and AES-256 keys from generation words and manages result ownership and clearing.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: keygen_aes_core.v
 // Modules: keygen_aes_core
 // Authors: Aaron Grossman; Project contributors; see Git history.
