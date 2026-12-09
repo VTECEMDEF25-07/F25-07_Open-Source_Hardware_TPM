@@ -1,3 +1,8 @@
+# File: generate_small_vectors.py
+# Purpose: Exhaustive input domains on the unchanged32-bit datapath, not reduced-width RTL.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Filename: generate_small_vectors.py
 # Authors: Aaron Grossman; Project contributors; see Git history.
 # Date: 2026-10-13

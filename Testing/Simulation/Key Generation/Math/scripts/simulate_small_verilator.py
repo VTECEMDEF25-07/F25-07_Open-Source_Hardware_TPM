@@ -1,3 +1,8 @@
+# File: simulate_small_verilator.py
+# Purpose: Run actual math RTL with exhaustive small-input vectors, in Linux/WSL.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Filename: simulate_small_verilator.py
 # Authors: Aaron Grossman; Project contributors; see Git history.
 # Date: 2026-10-13

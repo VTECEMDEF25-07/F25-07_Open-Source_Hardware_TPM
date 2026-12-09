@@ -1,3 +1,8 @@
+# File: generate_vectors.py
+# Purpose: Independent Python integer oracle. No RTL algorithm is reimplemented.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Filename: generate_vectors.py
 # Authors: Aaron Grossman; Project contributors; see Git history.
 # Date: 2026-10-13
