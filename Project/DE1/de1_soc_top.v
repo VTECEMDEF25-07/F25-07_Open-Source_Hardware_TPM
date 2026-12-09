@@ -45,6 +45,12 @@ module de1_soc_top #(parameter IP_TYPE = `FPGA_IP_TYPE)
 // Common SPI and TPM state run directly at the board 50 MHz clock.
 	
 	// One vendor setting feeds all TPM resources; Cyclone V selects M10K RAM.
+    // Phase 3 board integration: optional AES lookup/reply and aes_slot_allow_i
+    // ports are intentionally omitted while their feature gates default off.
+    // They are unconnected, not tied-low authorization inputs. Before enabling
+    // AES, connect the object service and trusted policy decision explicitly.
+    // Keygen/RSA request owners remain absent inside TPM_TOP; enabling a flag
+    // alone does not connect a command controller.
 	TPM_TOP #(.IP_TYPE(IP_TYPE), .DEVICE_FAMILY("Cyclone V")) tpm
 	(
 		.CLOCK_50(CLOCK_50),
