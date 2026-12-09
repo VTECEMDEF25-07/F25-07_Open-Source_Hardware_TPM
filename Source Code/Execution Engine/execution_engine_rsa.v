@@ -1,3 +1,8 @@
+// File: execution_engine_rsa.v
+// Purpose: Adapt internal RSA requests and operands to the protected key consumer.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Internal RSA2048 operand adapter. No transport route or TPM command semantics.
 // Allow/deny and operation selectors are internal test fixtures, not real auth.
 // Codex assisted implementation; see RSA_PROTECTED_CONSUMER.md.

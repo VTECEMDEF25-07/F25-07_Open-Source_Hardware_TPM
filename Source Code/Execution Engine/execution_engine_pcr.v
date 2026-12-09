@@ -1,3 +1,8 @@
+// File: execution_engine_pcr.v
+// Purpose: Handle commands for the scoped SHA-256 PCR bank.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 // SHA-256-only, 24-PCR profile. Phase One owns admission and completion.
 // Reads snapshot the shared bank; configured Extends launch its existing controller.
 `default_nettype none

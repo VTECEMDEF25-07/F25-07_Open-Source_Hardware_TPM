@@ -1,3 +1,9 @@
+// File: input_output_signal_structure.v
+// Purpose: General structure for control signals. 13 separate modules.
+// Original author: Michael (as credited in the original header)
+// Contributors: michaeld8854 (repository contribution).
+// AI assistance: Codex standardized this header; no implementation change.
+
 ////////////////////////////////////////////////////////////////////////////////////////
 // Filename:      input_output_signal_structure.v
 // Author:        Michael

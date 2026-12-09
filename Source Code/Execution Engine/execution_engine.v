@@ -1,3 +1,9 @@
+// File: execution_engine.v
+// Purpose: Validate and dispatch TPM commands and connect scoped crypto workers.
+// Original author: pupkineitan (earliest Git attribution)
+// Contributors: Emma Wallace; Aaron Grossman.
+// AI assistance: Codex standardized this header; no implementation change.
+
 module execution_engine #(parameter ENABLE_HASH_COMMAND = 0, parameter ENABLE_PCR_COMMANDS = 0, parameter ENABLE_GETRANDOM = 0,
     parameter integer GETRANDOM_WAIT_LIMIT = 1000000,
     parameter ENABLE_INTERNAL_KEYGEN=0, ENABLE_AES_SLOT_CONSUMER=0, AES_SLOT_KEY_BITS=256,

@@ -1,3 +1,8 @@
+// File: startup_procedures_check.v
+// Purpose: Coordinate startup requests and completion from subsystem workers.
+// Original author: Emma Wallace (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 // startup_procedures_check.v
 // This module will send startup type signal to submodules as a reset and recieve the startup done from all relevant modules
 

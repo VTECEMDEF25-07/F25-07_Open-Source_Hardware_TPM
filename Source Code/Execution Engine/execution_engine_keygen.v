@@ -1,3 +1,8 @@
+// File: execution_engine_keygen.v
+// Purpose: Manage the internal key-generation lifecycle and protected volatile key slot.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Internal Phase Two lifecycle. This is not a TPM object/authorization service.
 // One volatile private slot. Provisional ownership is not usable publication.
 // Codex assisted implementation; see KEYGEN_LIFECYCLE.md.
