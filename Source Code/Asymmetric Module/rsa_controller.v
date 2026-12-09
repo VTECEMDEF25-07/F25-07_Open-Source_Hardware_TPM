@@ -1,3 +1,9 @@
+// File: rsa_controller.v
+// Purpose: Selects the RSA exponent and sequences modular exponentiation.
+// Original author: Sam McCrowell
+// Contributors: Aaron Grossman (repository contribution).
+// AI assistance: Codex standardized this header; no implementation change.
+
 ////////////////////////////////////////////////////////////////////////////////
 // Filename:    rsa_controller.v
 // Author:      Sam McCrowell

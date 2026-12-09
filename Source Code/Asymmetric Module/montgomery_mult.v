@@ -1,3 +1,9 @@
+// File: montgomery_mult.v
+// Purpose: Iterative radix-2 Montgomery multiplication datapath.
+// Original author: Sam McCrowell
+// Contributors: Aaron Grossman (repository contribution).
+// AI assistance: Codex standardized this header; no implementation change.
+
 ////////////////////////////////////////////////////////////////////////////////
 // Filename:    montgomery_mult.v
 // Author:      Sam McCrowell

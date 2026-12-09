@@ -1,3 +1,9 @@
+// File: rsa_modexp.v
+// Purpose: RSA modular exponentiation using one shared Montgomery core.
+// Original author: Sam McCrowell
+// Contributors: Aaron Grossman (repository contribution).
+// AI assistance: Codex standardized this header; no implementation change.
+
 ////////////////////////////////////////////////////////////////////////////////
 // Filename:    rsa_modexp.v
 // Author:      Sam McCrowell
