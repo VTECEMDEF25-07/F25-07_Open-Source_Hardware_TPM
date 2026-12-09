@@ -1,3 +1,8 @@
+# File: run_getrandom.py
+# Purpose: Run GetRandom against the shared SHA RTL and verify the standalone SHA model.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 """Run GetRandom against the shared SHA RTL and verify the standalone SHA model.
 
 Author: Aaron Grossman, with Codex assistance. Python standard library + Questa.

@@ -1,3 +1,9 @@
+// File: tb_tpm2_get_random.v
+// Purpose: Exercise tpm2 get random behavior in simulation.
+// Original author: Jungyeon Won
+// Contributors: Aaron Grossman.
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // ===========================================================================
 // tb_tpm2_get_random.v
 //
