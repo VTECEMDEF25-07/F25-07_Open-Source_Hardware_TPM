@@ -101,7 +101,11 @@ def build(output):
     settings = '\n'.join(line for line in qsf.read_text().splitlines()
                          if 'VIRTUAL_PIN' not in line and 'virtual_issuer.sdc' not in line)
     settings = replace_once(settings, original.as_posix(), engine.as_posix())
-    qsf.write_text(settings + f'\nset_global_assignment -name VERILOG_FILE "{(HERE/"phase_two_test.v").as_posix()}"\n')
+    qsf.write_text(
+        settings +
+        f'\nset_global_assignment -name VERILOG_FILE "{(HERE/"phase_two_test.v").as_posix()}"\n' +
+        f'set_global_assignment -name SDC_FILE "{(HERE/"diagnostic_jtag.sdc").as_posix()}"\n'
+    )
     return project
 
 
