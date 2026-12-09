@@ -1,3 +1,8 @@
+// File: session_parameter_controller.v
+// Purpose: Prepare session parameter protection using KDFa and symmetric operations.
+// Original author: Makeda Solomon
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: session_parameter_controller.v
 // Author: Makeda Solomon; refactor assisted by Codex
 // Date: October 13, 2026

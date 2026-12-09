@@ -1,3 +1,9 @@
+// File: primitive_controller.v
+// Purpose: Validate decoded EncryptDecrypt2 jobs and sequence AES-256 CFB processing.
+// Original author: Makeda Solomon
+// Contributors: Aaron Grossman (repository contribution).
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: primitive_controller.v
 // Author: Makeda Solomon; refactor assisted by Codex
 // Date: October 13, 2026

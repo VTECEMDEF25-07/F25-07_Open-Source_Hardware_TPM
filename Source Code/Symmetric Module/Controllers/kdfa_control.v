@@ -1,3 +1,8 @@
+// File: kdfa_control.v
+// Purpose: TPM KDFa with HMAC-SHA256. Byte buffers are left aligned, MSB first.
+// Original author: Makeda Solomon
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: kdfa_control.v
 // Author: Makeda Solomon; refactor assisted by Codex
 // Date: October 13, 2026

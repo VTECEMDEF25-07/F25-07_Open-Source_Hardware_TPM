@@ -1,3 +1,9 @@
+// File: cfb_block.v
+// Purpose: Process one AES-256 CFB chunk of up to 16 bytes.
+// Original author: Makeda Solomon
+// Contributors: Aaron Grossman (repository contribution).
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: cfb_block.v
 // Author: Makeda Solomon; refactor assisted by Codex
 // Date: October 13, 2026
