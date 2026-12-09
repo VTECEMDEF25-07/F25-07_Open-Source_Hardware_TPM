@@ -1,3 +1,8 @@
+// File: tb_spi_slave.sv
+// Purpose: Exercise spi slave behavior in simulation.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 `timescale 1ns/1ps
 module tb_spi_slave;
     reg clock=0; always #10 clock=~clock;

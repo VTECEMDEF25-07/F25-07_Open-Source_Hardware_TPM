@@ -1,3 +1,8 @@
+# File: simulate_tpm_spi.py
+# Purpose: Replay Phase 1's checked-in SPI vectors against either board top (Questa).
+# Original author: Aaron Grossman (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 """Replay Phase 1's checked-in SPI vectors against either board top (Questa).
 
 Clock/configuration/fan models are test-only. This is NOT PLL or fan validation.
