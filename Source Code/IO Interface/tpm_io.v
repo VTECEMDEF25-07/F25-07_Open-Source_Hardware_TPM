@@ -1,3 +1,8 @@
+// File: tpm_io.v
+// Purpose: Connect SPI, register space, and command/response interfaces.
+// Original author: Ian Sizemore
+// AI assistance: Codex standardized this header; no implementation change.
+
 // tpm_io.v
 // modules:
 //	tpm_io

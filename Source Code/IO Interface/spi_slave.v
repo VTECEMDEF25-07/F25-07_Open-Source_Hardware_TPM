@@ -1,3 +1,8 @@
+// File: spi_slave.v
+// Purpose: Transfer mode-0 SPI bytes across the SPI and TPM clock domains.
+// Original author: Ian Sizemore (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 // Portable mode-0 SPI agent. SCK clocks the pins; held-data byte mailboxes
 // cross to the 50 MHz TPM clock with synchronized request/acknowledge toggles.
 module spi_slave (

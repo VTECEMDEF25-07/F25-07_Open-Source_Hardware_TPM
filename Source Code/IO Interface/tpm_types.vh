@@ -1,3 +1,8 @@
+// File: tpm_types.vh
+// Purpose: Define shared TPM constants for the I/O interface.
+// Original author: Ian Sizemore (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 // tpm_types.vh
 //
 // Date: 11/6/25

@@ -1,3 +1,8 @@
+// File: tpm_crb.v
+// Purpose: Manage the TPM command and response buffers.
+// Original author: Ian Sizemore
+// AI assistance: Codex standardized this header; no implementation change.
+
 // tpm_crb.v
 // modules:
 //	tpm_crb

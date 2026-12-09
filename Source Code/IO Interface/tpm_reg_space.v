@@ -1,3 +1,8 @@
+// File: tpm_reg_space.v
+// Purpose: Implement the register interface for TPM I/O.
+// Original author: Ian Sizemore
+// AI assistance: Codex standardized this header; no implementation change.
+
 // tpm_reg_space.v
 // modules:
 //	tpm_reg_space
