@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('kat','live-aes','live-rsa')][string]$Mode,
+    [Parameter(Mandatory)][ValidateSet('kat','live-aes','live-rsa','aes-open','aes-close')][string]$Mode,
     [string]$ProgramSof,
     [string]$QuartusBin = 'C:/altera_pro/26.1/quartus/bin64'
 )

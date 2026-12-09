@@ -17,10 +17,11 @@ module phase_two_test (
     input wire rsa_result_last_o, rsa_completion_valid_o,
     input wire [31:0] rsa_result_data_o, rsa_completion_id_o,
     input wire [3:0] rsa_completion_code_o,
-    output wire [31:0] status
+    output wire [31:0] status,
+    output wire aes_spi_grant
 );
     localparam IDLE=0, GENERATE=1, GENERATED=2, REQUEST=3, SEND=4,
-        RECEIVE=5, COMPLETE=6, DESTROY=7, SCRUB=8, PASS=9, FAIL=10;
+        RECEIVE=5, COMPLETE=6, DESTROY=7, SCRUB=8, PASS=9, FAIL=10, HOLD_AES=11;
     reg [3:0] state, error_code;
     reg [5:0] index;
     reg private_op, use_fixture, mismatch;
@@ -33,6 +34,7 @@ module phase_two_test (
     // Live round trip starts below 2^2047, so it is below every RSA2048 n.
     wire [31:0] message_word = {2'b01,4'h9,index,14'h376a,index};
     assign fixture = use_fixture && state!=IDLE;
+    assign aes_spi_grant = state==HOLD_AES;
     assign keygen_request_i = state==GENERATE;
     assign keygen_allow_i = keygen_request_i;
     assign keygen_profile_i = selected_profile;
@@ -65,7 +67,7 @@ module phase_two_test (
         end else case(state)
             IDLE: if(start) begin
                 private_op<=0; index<=0; mismatch<=0; error_code<=0;
-                selected_profile<=profile; use_fixture<=!live && profile==2;
+                selected_profile<=profile; use_fixture<=!live && (profile==1 || profile==2);
                 state<=GENERATE;
             end
             GENERATE: if(keygen_ready_o) state<=GENERATED;
@@ -73,8 +75,10 @@ module phase_two_test (
                 if(keygen_code_o!=0 || !keygen_slot_valid_o) begin
                     error_code<=keygen_code_o==0 ? 4'hf : keygen_code_o;
                     state<=DESTROY;
-                end else state<=selected_profile==2 ? REQUEST : DESTROY;
+                end else if(selected_profile==2) state<=REQUEST;
+                else state<=use_fixture ? HOLD_AES : DESTROY;
             end
+            HOLD_AES: if(live) state<=DESTROY;
             REQUEST: if(rsa_request_ready_o) begin index<=0; state<=SEND; end
             SEND: if(rsa_operand_ready_o) begin
                 index<=index+1'b1;

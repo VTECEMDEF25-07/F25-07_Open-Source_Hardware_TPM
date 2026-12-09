@@ -44,14 +44,14 @@ def build(output):
     wire [3:0] test_control;
     wire [31:0] test_status;
     wire fixture;
-    wire qa_aes_allow_i = test_control[3];
+    wire qa_aes_allow_i;
     altsource_probe #(.probe_width(32), .source_width(4), .instance_id("P2QA"),
         .source_initial_value("0"), .enable_metastability("YES"),
         .sld_auto_instance_index("YES")) status_port (
         .probe(test_status), .source(test_control), .source_clk(clock_50), .source_ena(1'b1));
     phase_two_test board_test (.clk(clock_50), .reset_n(tpm_release_reg[1]),
         .start(test_control[0]), .profile(test_control[2:1]), .live(test_control[3]),
-        .status(test_status), .fixture(fixture),
+        .status(test_status), .fixture(fixture), .aes_spi_grant(qa_aes_allow_i),
         CONNECTIONS);
     '''.replace('CONNECTIONS', connections)
     text = replace_once(text, '    TPM_TOP #', declarations+'\n'+issuer+'\n    TPM_TOP #')
@@ -71,6 +71,11 @@ def build(output):
     reg [31:0] draws [0:383];
     reg [8:0] draw_index;
     reg draw_exhausted;
+    // Public AES-256 CFB test key, most significant word first.
+    localparam [255:0] AES_KAT_KEY = 256'h603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4;
+    wire aes_fixture = keygen_profile_i==1;
+    wire [31:0] draw_word = aes_fixture ? AES_KAT_KEY[255-draw_index[2:0]*32 -:32] : draws[draw_index];
+    wire draw_available = aes_fixture ? draw_index<8 : draw_index<384;
     initial $readmemh("rsa_draws.hex",draws);
     always @(posedge clock_i or negedge reset_n_i) begin
         if(!reset_n_i) begin
@@ -78,7 +83,7 @@ def build(output):
         end else if(!fixture_i || kg_open) begin
             draw_index<=0; draw_exhausted<=0;
         end else if(kg_word_ready) begin
-            if(draw_index<384) draw_index<=draw_index+1'b1;
+            if(draw_available) draw_index<=draw_index+1'b1;
             else draw_exhausted<=1;
         end
     end
@@ -86,8 +91,8 @@ def build(output):
     text = replace_once(text, '    execution_engine_keygen #', fixture_rom+'\n    execution_engine_keygen #')
     for port, real, alternative in [
             ('source_grant_i','kg_grant',"1'b1"), ('source_closed_i','kg_closed',"1'b1"),
-            ('source_word_i','kg_word','draws[draw_index]'),
-            ('source_valid_i','kg_word_valid','draw_index<384'),
+            ('source_word_i','kg_word','draw_word'),
+            ('source_valid_i','kg_word_valid','draw_available'),
             ('source_fault_i','kg_fault','draw_exhausted')]:
         text = replace_once(text, f'.{port}({real})', f'.{port}(fixture_i ? ({alternative}) : {real})')
     text = replace_once(text, '.key_open_i(kg_open)', '.key_open_i(kg_open && !fixture_i)')
