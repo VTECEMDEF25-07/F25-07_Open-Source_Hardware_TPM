@@ -151,7 +151,7 @@ module tb_aes_generated_slot;
             if(expected_code==0) begin
                 if(!reserved || response_length!=n+39) $fatal(1,"lost terminal ownership/length");
                 for(integer j=0;j<n;j++) begin
-                    response_address=j+6; #1;
+                    response_address=j+6; @(posedge clk); #1;
                     if(response_byte!==(decrypt ? (j & 255) : oracle[j])) $fatal(1,"oracle data byte%0d got%h",j,response_byte);
                 end
                 expected_iv=IV;
@@ -178,6 +178,8 @@ module tb_aes_generated_slot;
                 if(packet.payload[j]!==(j<count_before ? 8'd0 : 8'ha5)) $fatal(1,"scratch/guard byte%0d n%0d owned%0d",j,n,count_before);
             if(packet.ram_read_data!==0 || engine.aes_slot_enabled.consumer.key_reg!==0)
                 $fatal(1,"retained private copy");
+            if(count_before>0 && packet.payload_read_data!==0)
+                $fatal(1,"retained payload RAM read data");
             scenarios=scenarios+1;
         end
     endtask
@@ -250,6 +252,7 @@ module tb_aes_generated_slot;
             reset_all();
             for(integer j=0;j<1024;j++)
                 if(packet.payload[j]!==(j<40 ? 8'd0 : 8'ha5)) $fatal(1,"reset scratch guard");
+            if(packet.payload_read_data!==0) $fatal(1,"reset retained payload RAM read data");
             repeat(10)@(negedge clk);
             force packet.job.aes_done_i=1'b1;
             repeat(3)@(negedge clk);

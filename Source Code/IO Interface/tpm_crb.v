@@ -53,7 +53,7 @@ module	tpm_crb #(parameter SCOPED_COMMANDS = 0,
 	output		[11:0]	rspOutAddr_o,	// response buffer address, to fifo buffer
 	
 	input		[7:0]	cmdByteIn_i,	// command byte, from fifo buffer
-	output	reg	[7:0]	rspByteOut_o,	// response byte, to fifo buffer
+	output	wire	[7:0]	rspByteOut_o,	// response byte, to fifo buffer
 	
 	output			execDone_o,	// execution completed, to fifo buffer
 	output	reg		execStart_o,	// start_i execution, to management/execution
@@ -119,6 +119,7 @@ module	tpm_crb #(parameter SCOPED_COMMANDS = 0,
 	reg		ci_start;	// start_i transfer
 	wire		ci_done;	// transfer done_o
 	wire	[11:0]	ci_addr;	// current byte address
+    reg [7:0] rsp_byte_reg;
 	reg	[11:0]	ci_size;	// transfer size
 	reg		ci_restart;	// reset the transfer fsm
 	wire		ci_wren;	// write enable pulse for transfers
@@ -190,8 +191,9 @@ module	tpm_crb #(parameter SCOPED_COMMANDS = 0,
     // Mixed routing keeps handle/session parsing and ten-byte replies for
     // inherited commands. Standalone scoped callers retain their old mode.
     // Disabled AES still takes the scoped rejection path, never legacy stubs.
+    wire scoped_aes = ENABLE_ENCRYPTDECRYPT2 && commandCode_o == `TPM_CC_EncryptDecrypt2;
     wire scoped_command_en = SCOPED_COMMANDS && (!PRESERVE_LEGACY_COMMANDS ||
-        commandCode_o == `TPM_CC_Hash || commandCode_o == 32'h00000193 ||
+        commandCode_o == `TPM_CC_Hash || commandCode_o == `TPM_CC_EncryptDecrypt2 ||
         commandCode_o == `TPM_CC_PCR_Read || commandCode_o == `TPM_CC_GetCapability ||
         commandCode_o == `TPM_CC_PCR_Extend || commandCode_o == 32'h0000017b);
     wire scoped_startup = commandCode_o == `TPM_CC_Startup &&
@@ -202,8 +204,7 @@ module	tpm_crb #(parameter SCOPED_COMMANDS = 0,
         ((commandCode_o == `TPM_CC_PCR_Read || commandCode_o == `TPM_CC_GetCapability) &&
          cmdSize_i >= 14 && cmdSize_i <= 22) ||
         (commandCode_o == `TPM_CC_Hash && cmdSize_i >= 32'd18 && cmdSize_i <= 32'd1042) ||
-        (ENABLE_ENCRYPTDECRYPT2 && commandCode_o == 32'h00000193 &&
-         cmdSize_i >= 32'd50 && cmdSize_i <= 32'd1074);
+        (scoped_aes && cmdSize_i >= 32'd50 && cmdSize_i <= 32'd1074);
     assign exec_cmd_byte_o = cmdOut;
     // Strip the 10-byte header offset when indexing the executor payload.
     assign exec_rsp_addr_o = ci_addr - 12'd10;
@@ -373,7 +374,7 @@ module	tpm_crb #(parameter SCOPED_COMMANDS = 0,
 			commandParam_o <= 32'h00;
 			expectedTag_o <= `TPM_ST_NO_SESSIONS;
 			cmd_st <= 16'h00;
-			rspByteOut_o <= 8'hFF;
+		rsp_byte_reg <= 8'hFF;
 			
 			it <= 3'd0;
 			nHandles <= 3'd7;
@@ -413,7 +414,7 @@ module	tpm_crb #(parameter SCOPED_COMMANDS = 0,
 				commandParam_o <= 32'h00;
 				expectedTag_o <= `TPM_ST_NO_SESSIONS;
 				cmd_st <= 16'h00;
-				rspByteOut_o <= 8'hFF;
+				rsp_byte_reg <= 8'hFF;
 				
 				it <= 3'd0;
 				nHandles <= 3'd7;
@@ -684,18 +685,17 @@ module	tpm_crb #(parameter SCOPED_COMMANDS = 0,
 				ci_start <= 1'b0;
 				case (ci_addr)
 				
-				12'h000:	rspByteOut_o <= cmd_st[15:8];
-				12'h001:	rspByteOut_o <= cmd_st[7:0];
-				12'h002:	rspByteOut_o <= 8'h00;
-				12'h003:	rspByteOut_o <= 8'h00;
-				12'h004:	rspByteOut_o <= {4'b0,response_length_hold[11:8]};
-				12'h005:	rspByteOut_o <= response_length_hold[7:0];
-				12'h006:	rspByteOut_o <= responseCode_hold[31:24];
-				12'h007:	rspByteOut_o <= responseCode_hold[23:16];
-				12'h008:	rspByteOut_o <= responseCode_hold[15:8];
-				12'h009:	rspByteOut_o <= responseCode_hold[7:0];
-                // After the header, take the selected byte from the executor.
-                default: rspByteOut_o <= scoped_command_en ? exec_rsp_byte_i : 8'd0;
+				12'h000:	rsp_byte_reg <= cmd_st[15:8];
+				12'h001:	rsp_byte_reg <= cmd_st[7:0];
+				12'h002:	rsp_byte_reg <= 8'h00;
+				12'h003:	rsp_byte_reg <= 8'h00;
+				12'h004:	rsp_byte_reg <= {4'b0,response_length_hold[11:8]};
+				12'h005:	rsp_byte_reg <= response_length_hold[7:0];
+				12'h006:	rsp_byte_reg <= responseCode_hold[31:24];
+				12'h007:	rsp_byte_reg <= responseCode_hold[23:16];
+				12'h008:	rsp_byte_reg <= responseCode_hold[15:8];
+				12'h009:	rsp_byte_reg <= responseCode_hold[7:0];
+                default: rsp_byte_reg <= scoped_command_en ? exec_rsp_byte_i : 8'd0;
 				
 				endcase
 			end
@@ -761,6 +761,11 @@ module	tpm_crb #(parameter SCOPED_COMMANDS = 0,
 	// static assignments
 	assign	cmdOutAddr_o = cmdAddr;
 	assign	rspOutAddr_o = rspAddr;
+    // The AES RAM reads in Write0. The FIFO captures its output at the
+    // end of Write1, so only the AES response body bypasses rsp_byte_reg.
+    wire aes_response_body = scoped_command_en && scoped_aes &&
+        state == RspOut_wait && ci_addr >= 12'd10;
+    assign rspByteOut_o = aes_response_body ? exec_rsp_byte_i : rsp_byte_reg;
 	// The legacy transfer FSM can visit the address just past the reply.
     // Suppress that extra write in the scoped path.
     assign rspSend_o = scoped_command_en ?
