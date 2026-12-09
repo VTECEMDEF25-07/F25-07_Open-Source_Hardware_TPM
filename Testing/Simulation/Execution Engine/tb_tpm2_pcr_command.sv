@@ -1,3 +1,8 @@
+// File: tb_tpm2_pcr_command.sv
+// Purpose: Exercise tpm2 pcr command behavior in simulation.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 `timescale 1ns/1ps
 module tb_tpm2_pcr_command;
     reg clk=0;

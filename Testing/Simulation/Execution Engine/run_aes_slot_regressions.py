@@ -1,3 +1,8 @@
+# File: run_aes_slot_regressions.py
+# Purpose: Sequential native regression campaign. One Questa license, no hardware access.
+# Original author: Aaron Grossman (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 """Sequential native regression campaign. One Questa license, no hardware access.
 
 Captures exact HEAD, all RTL/test input bytes, subprocess deadlines, outputs and

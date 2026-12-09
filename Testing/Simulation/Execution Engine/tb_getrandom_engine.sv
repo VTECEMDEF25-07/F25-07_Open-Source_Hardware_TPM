@@ -1,3 +1,8 @@
+// File: tb_getrandom_engine.sv
+// Purpose: Exercise getrandom engine behavior in simulation.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 `timescale 1ns/1ps
 module tb_getrandom_engine;
  reg clk=0; always #5 clk=~clk;

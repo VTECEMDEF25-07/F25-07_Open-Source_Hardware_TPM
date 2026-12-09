@@ -1,3 +1,8 @@
+// File: tb_keygen_slot.sv
+// Purpose: Exercise keygen slot behavior in simulation.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 `timescale 1ns/1ps
 // Public directed fixtures only. No production key export or stimulus fallback.
 module tb_keygen_slot #(parameter IP_TYPE=0, parameter TEST_CASE=0);

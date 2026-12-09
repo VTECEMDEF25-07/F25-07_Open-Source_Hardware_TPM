@@ -1,3 +1,8 @@
+# File: run_keygen_lifecycle.py
+# Purpose: Reproduce protected-slot tests with sequential native Questa license use.
+# Original author: Aaron Grossman (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 """Reproduce protected-slot tests with sequential native Questa license use.
 
 Run compile first, then boundary/rsa/real/health/engine/host. All outputs are

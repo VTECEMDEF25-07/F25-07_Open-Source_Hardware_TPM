@@ -1,3 +1,8 @@
+// File: tb_aes_generated_slot.sv
+// Purpose: Exercise aes generated slot behavior in simulation.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 `timescale 1ns/1ps
 // Public deterministic RNG fixture; actual engine/keygen/slot/packet/AES RTL.
 module tb_aes_generated_slot;

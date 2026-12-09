@@ -1,3 +1,8 @@
+# File: run_aes_generated_slot.py
+# Purpose: Native sequential AES consumer checks, public independent cryptography oracle.
+# Original author: Aaron Grossman (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 """Native sequential AES consumer checks, public independent cryptography oracle.
 
 All logs, exact input SHA256, git HEAD, command/deadline/pass evidence in build.

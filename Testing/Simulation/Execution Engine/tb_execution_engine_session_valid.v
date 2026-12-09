@@ -1,3 +1,8 @@
+// File: tb_execution_engine_session_valid.v
+// Purpose: Exercise execution engine session valid behavior in simulation.
+// Original author: pupkineitan (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 `timescale 1ns/1ps
 
 module tb_execution_engine_session_valid;

@@ -1,3 +1,8 @@
+# File: run_keygen_host_regression.do
+# Purpose: Run run keygen host regression support for Execution Engine.
+# Original author: Makeda Solomon (earliest Git attribution)
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Codex-assisted combined regression: preserve every existing command route.
 # Run with Questa: do {<repo>/Testing/Simulation/Execution Engine/run_keygen_host_regression.do}
 onerror {quit -force -code 1}

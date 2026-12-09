@@ -1,3 +1,8 @@
+# File: synthesize_aes_slot.py
+# Purpose: Synthesize enabled protected-keygen + AES256 packet composition; no fit claim.
+# Original author: Aaron Grossman (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 """Synthesize enabled protected-keygen + AES256 packet composition; no fit claim."""
 import hashlib
 import json

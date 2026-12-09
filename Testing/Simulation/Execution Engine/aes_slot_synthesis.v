@@ -1,3 +1,8 @@
+// File: aes_slot_synthesis.v
+// Purpose: Implement aes slot synthesis for the Execution Engine subsystem.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 // Enabled composition for synthesis ONLY. No board programming or host key port.
 // Inputs retain the worker, reservation and packet datapath through synthesis.
 module aes_slot_synthesis #(

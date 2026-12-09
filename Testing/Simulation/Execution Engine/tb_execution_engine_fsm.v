@@ -1,3 +1,8 @@
+// File: tb_execution_engine_fsm.v
+// Purpose: Testbench for the execution_engine_fsm module.
+// Original author: michaeld8854 (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 ///////////////////////////////////////////
 //
 // Filename:      tb_execution_engine_fsm.v

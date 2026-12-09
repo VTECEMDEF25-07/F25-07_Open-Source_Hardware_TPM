@@ -1,3 +1,8 @@
+// File: tb_aes128_generated_slot.sv
+// Purpose: Exercise aes128 generated slot behavior in simulation.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 `timescale 1ns/1ps
 // AES128 is a private decoded-worker configuration, never a packet profile.
 module tb_aes128_generated_slot;

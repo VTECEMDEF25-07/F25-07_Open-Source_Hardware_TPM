@@ -1,3 +1,8 @@
+// File: tb_tpm2_pcr_extend_command.sv
+// Purpose: Exercise tpm2 pcr extend command behavior in simulation.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 `timescale 1ns/1ps
 module tb_tpm2_pcr_extend_command #(parameter ENABLE_EXTEND=1, parameter [23:0] EMPTY_MASK=24'h008101);
     reg clk=0;

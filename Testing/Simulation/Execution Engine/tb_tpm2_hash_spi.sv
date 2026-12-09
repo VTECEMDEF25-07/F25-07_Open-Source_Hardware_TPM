@@ -1,3 +1,8 @@
+// File: tb_tpm2_hash_spi.sv
+// Purpose: Exercise tpm2 hash spi behavior in simulation.
+// Original author: Makeda Solomon (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 `timescale 1ns/1ns
 module tb_tpm2_hash_spi #(parameter ENABLE_AES_TEST = 0, ENABLE_GENERATED_AES_TEST=0);
 reg clk=0, clk100=0, rst=0, sck=0, cs=1, mosi=0;

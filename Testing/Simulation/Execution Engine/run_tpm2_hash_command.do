@@ -1,3 +1,8 @@
+# File: run_tpm2_hash_command.do
+# Purpose: Run run tpm2 hash command support for Execution Engine.
+# Original author: Makeda Solomon (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 # Run from any directory with Questa: do {<repo>/Testing/Simulation/Execution Engine/run_tpm2_hash_command.do}
 onerror {quit -force -code 1}
 onbreak {resume}

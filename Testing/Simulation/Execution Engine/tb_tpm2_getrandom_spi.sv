@@ -1,3 +1,8 @@
+// File: tb_tpm2_getrandom_spi.sv
+// Purpose: Exercise tpm2 getrandom spi behavior in simulation.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 `timescale 1ns/1ns
 module tb_tpm2_getrandom_spi #(parameter ENABLE_RANDOM_TEST = 1, parameter ENABLE_EXTEND_TEST = 0);
 reg clk=0, clk100=0, rst=0, sck=0, cs=1, mosi=0;

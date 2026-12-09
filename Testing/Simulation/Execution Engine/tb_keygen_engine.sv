@@ -1,3 +1,8 @@
+// File: tb_keygen_engine.sv
+// Purpose: Exercise keygen engine behavior in simulation.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 `timescale 1ns/1ps
 // Exercise the actual engine-owned lifecycle and GetRandom reservation wiring.
 module tb_keygen_engine;
