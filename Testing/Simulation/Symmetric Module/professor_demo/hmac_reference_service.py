@@ -1,3 +1,8 @@
+# File: hmac_reference_service.py
+# Purpose: Simulation-only HMAC service. No hardware HMAC implementation.
+# Original author: Codex, for Makeda Solomon (as disclosed in the original header)
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 """Simulation-only HMAC service. No hardware HMAC implementation.
 Author: Codex, for Makeda Solomon | Date: October 14, 2026
 Input file contains the actual Verilog key and message as two hex lines.

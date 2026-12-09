@@ -1,3 +1,8 @@
+# File: run_demo.py
+# Purpose: Generate independent references, run Questa, and build a shareable HTML report.
+# Original author: Codex, for Makeda Solomon (as disclosed in the original header)
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 """Generate independent references, run Questa, and build a shareable HTML report.
 Author: Codex, for Makeda Solomon | Date: October 14, 2026
 Python stdlib HMAC + OpenSSL AES reference; original RTL stays unchanged.
