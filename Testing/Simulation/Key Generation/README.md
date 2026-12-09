@@ -55,7 +55,7 @@ python scripts/test_lifecycle_questa.py --build '<absolute scratch>'
 
 Use a different scratch directory for each configuration. Pair/resource runners support installed genuine Altera models; pair `-Backend both` runs both configurations. Scripts with exposed `-QuestaBin`/vendor-path arguments support installation overrides; math's PowerShell runner retains its explicit installed-tool paths. Coordinate the installed Questa license rather than running vendor sessions concurrently.
 
-`test_lifecycle_questa.py` and the vendor Questa runner still invoke a TPM propagation bench targeting the removed hierarchy; that bench requires repair before these runners can qualify the current tree. The resource differential test instantiates Generic and Altera wrappers side by side and checks their behavior independently.
+`test_lifecycle_questa.py` and the vendor Questa runner use the engine-owned TPM propagation bench. Rerun them on the current tree before claiming acceptance; historical results do not validate the repaired bench. The resource differential test instantiates Generic and Altera wrappers side by side and checks their behavior independently.
 
 Linux/WSL examples (invoke shell runners with `bash`):
 

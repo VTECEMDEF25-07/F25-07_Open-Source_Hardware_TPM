@@ -12,8 +12,9 @@ python "Testing/Simulation/Key Generation/Vendor/test_vendor_questa.py" --build 
 python "Testing/Simulation/Key Generation/Vendor/test_vendor_quartus.py" --build OTHER_PATH
 ```
 
-The Questa runner's TPM propagation bench still targets the removed hierarchy
-and requires repair before current-tree acceptance. Its intended scope covers
+The Questa runner uses the engine-owned TPM propagation bench. Rerun it before
+claiming current-tree acceptance; historical results do not validate the repaired
+bench. Its scope covers
 both backend lifecycles, resource propagation, board RAM families and differential
 behavior. Xilinx, unknown/negative backends and unsupported RAM families must fail.
 Source is compiled as Verilog-2001; only `.sv` benches use SystemVerilog.
