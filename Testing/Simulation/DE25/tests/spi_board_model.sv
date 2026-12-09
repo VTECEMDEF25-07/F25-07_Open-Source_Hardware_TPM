@@ -1,3 +1,8 @@
+// File: spi_board_model.sv
+// Purpose: Implement spi board model for the tests subsystem.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 `timescale 1ns/1ps
 // Test-only board adapters for the original generated SPI transaction bench.
 module spi_de25_test_top (

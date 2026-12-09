@@ -1,3 +1,8 @@
+// File: tb_keygen_fan.sv
+// Purpose: Exercise keygen fan behavior in simulation.
+// Original author: Aaron Grossman
+// AI assistance: Codex standardized this header; no implementation change.
+
 // Author: Aaron Grossman
 // Normal-behavior checks for the unmodified Terasic AutoFan example.
 `timescale 1ns/1ps
