@@ -1,3 +1,8 @@
+// File: keygen_mult32.v
+// Purpose: Selects the generic or Altera 32-bit multiplier resource with a common interface.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: keygen_mult32.v
 // Modules: keygen_mult32
 // Authors: Aaron Grossman; Project contributors; see Git history.

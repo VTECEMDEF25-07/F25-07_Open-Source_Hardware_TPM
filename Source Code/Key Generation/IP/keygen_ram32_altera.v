@@ -1,3 +1,8 @@
+// File: keygen_ram32_altera.v
+// Purpose: Implements scratch memory through the Altera RAM macro.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: keygen_ram32_altera.v
 // Modules: keygen_ram32_altera
 // Authors: Aaron Grossman; Project contributors; see Git history.
