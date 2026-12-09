@@ -1,3 +1,8 @@
+// File: tb_vendor_rejection.sv
+// Purpose: Exercise vendor rejection behavior in simulation.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Authors: Aaron Grossman; Codex assisted with verification.
 // Unsupported keygen choices must fail even with all request inputs inactive.
 `timescale 1ns/1ps

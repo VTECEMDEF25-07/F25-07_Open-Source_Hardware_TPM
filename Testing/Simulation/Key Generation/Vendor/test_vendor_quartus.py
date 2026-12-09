@@ -1,3 +1,8 @@
+# File: test_vendor_quartus.py
+# Purpose: Elaborate actual board sources and enforce synthesis-only rejection paths.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 """Elaborate actual board sources and enforce synthesis-only rejection paths.
 
 Author: Aaron Grossman; Codex assisted with coding and verification.
