@@ -230,7 +230,7 @@ begin
 end endtask
 
 initial begin
- #3; rst=1; #7; rst=0; #200; rst=1; #1000;
+ #3; rst=1; #7; rst=0; #210; rst=1; #1000;
  write_one(16'h0000,8'h02); transfer(1,16'h0000,1);
  if (response[0] !== 8'ha1) $fatal(1,"Locality 0 was not granted");
  if(ENABLE_RANDOM_TEST) getrandom(32,12,16'h8001,32'h100);
