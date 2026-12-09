@@ -17,7 +17,7 @@ UINT = c.c_uint32
 HANDLE = c.c_void_p
 PUINT = c.POINTER(UINT)
 PHANDLE = c.POINTER(HANDLE)
-SPI_RATES = (100_000, 1_000_000)
+SPI_RATES = (100_000, 1_000_000, 15_000_000)
 ACCESS, STATUS, FIFO, DID_VID = 0x0000, 0x0018, 0x0024, 0x0F00
 TPM_HEADER = struct.Struct(">HII")
 NO_SESSIONS = 0x8001
@@ -271,6 +271,36 @@ def aes_cfb128(tpm, data, decrypt, iv):
     return tpm.command(0x193, payload, tag=SESSIONS)
 
 
+def aes_reply(data, iv_out):
+    parameters = struct.pack(">H", len(data)) + data + struct.pack(">H", len(iv_out)) + iv_out
+    return struct.pack(">I", len(parameters)) + parameters + bytes.fromhex("0000010000")
+
+
+def aes_max_payload(tpm, iv, checks):
+    plaintext = bytes((index * 73 + index // 256) % 256 for index in range(1024))
+    # Independent OpenSSL AES-256-CFB128 result for the public NIST fixture key
+    # and IV 000102030405060708090a0b0c0d0e0f, with the plaintext above.
+    expected_digest = "4c707557bf336c81a9eb693e33291007ece642568034fe9e092c61656d28ebb1"
+    expected_iv = bytes.fromhex("fe39797e3af0a947cc1f117c0a08e019")
+
+    encrypted_reply = aes_cfb128(tpm, plaintext, False, iv)
+    expect("1024-byte AES encrypt wire response size", TPM_HEADER.size + len(encrypted_reply), 1063)
+    # Skip the four-byte parameter size and two-byte TPM2B data size.
+    ciphertext = encrypted_reply[6:6 + len(plaintext)]
+    expect("1024-byte AES ciphertext SHA-256", sha256(ciphertext).hexdigest(), expected_digest)
+    expect("1024-byte AES encrypt framing and continuation IV",
+           encrypted_reply, aes_reply(ciphertext, expected_iv))
+    checks["encrypt"] = {"data_bytes": len(ciphertext), "response_bytes": 1063,
+                         "sha256": expected_digest, "iv_out": expected_iv.hex()}
+
+    decrypted_reply = aes_cfb128(tpm, ciphertext, True, iv)
+    expect("1024-byte AES decrypt wire response size", TPM_HEADER.size + len(decrypted_reply), 1063)
+    expect("1024-byte AES decrypt plaintext, framing and continuation IV",
+           decrypted_reply, aes_reply(plaintext, expected_iv))
+    checks["decrypt"] = {"data_bytes": len(plaintext), "response_bytes": 1063,
+                         "sha256": sha256(plaintext).hexdigest(), "iv_out": expected_iv.hex()}
+
+
 def aes_fixture_control(quartus_stp, mode, expected, checks):
     script = Path(__file__).with_name("run_board.tcl").resolve()
     try:
@@ -293,16 +323,15 @@ def aes_acceptance(tpm, checks, quartus_stp):
     plaintext = bytes.fromhex("6bc1bee22e409f96e93d7e117393172a ae2d8a571e03ac9c9eb76fac45af8e51")
     ciphertext = bytes.fromhex("dc7e84bfda79164b7ecd8486985d3860 39ffed143b28b1c832113c6331e5407b")
     next_iv = ciphertext[-16:]
-    auth_reply = bytes.fromhex("0000010000")
     try:
         aes_fixture_control(quartus_stp, "aes-open", "DE25_PHASE_TWO_AES_FIXTURE_HELD", checks)
         for operation, source, expected in (("encrypt", plaintext, ciphertext),
                                             ("decrypt", ciphertext, plaintext)):
-            parameters = b"\x00\x20" + expected + b"\x00\x10" + next_iv
-            expected_reply = struct.pack(">I", len(parameters)) + parameters + auth_reply
             result = aes_cfb128(tpm, source, operation == "decrypt", iv)
-            expect(f"TPM2_EncryptDecrypt2 AES-256 {operation}", result, expected_reply)
+            expect(f"TPM2_EncryptDecrypt2 AES-256 {operation}", result, aes_reply(expected, next_iv))
             checks[operation] = {"bytes": len(expected), "data": expected.hex(), "iv_out": next_iv.hex()}
+        checks["max_payload"] = {}
+        aes_max_payload(tpm, iv, checks["max_payload"])
     finally:
         try:
             aes_fixture_control(quartus_stp, "aes-close", "DE25_PHASE_TWO_PASS aes-close", checks)
@@ -352,6 +381,7 @@ def main():
         "spi_mode": 0,
         "spi_hz": args.hz,
         "expected_sof_sha256": sof_sha256,
+        "tester_sha256": sha256(Path(__file__).read_bytes()).hexdigest(),
         "suite": suite,
         "checks": {},
     }
