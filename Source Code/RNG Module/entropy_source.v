@@ -21,7 +21,7 @@
 // Simulation time units (ignored by synthesis).
 `timescale 1ns/1ps
  
-module entropy_source (
+module entropy_source #(parameter CLEAR_ON_DISABLE = 0) (
     input  wire         clk,             // system clock; sets the sampling rate
     input  wire         rst_n,           // active-low reset (0 = reset)
     input  wire         enable,          // 1 = run the rings and collect bits
@@ -121,7 +121,12 @@ module entropy_source (
             // when a block finishes (set below), which makes it a pulse.
             entropy_valid <= 1'b0;
  
-            if (collect) begin
+            if (CLEAR_ON_DISABLE && !enable) begin
+                // Each TPM acquisition starts a fresh block after warm-up.
+                sipo_shift_register <= 256'b0;
+                sample_count        <= 8'b0;
+                entropy_output      <= 256'b0;
+            end else if (collect) begin
                 // Shift the register left by one and put the new bit at the
                 // bottom. The oldest bit falls off the top.
                 sipo_shift_register <= {sipo_shift_register[254:0], sampled_bit};
@@ -138,9 +143,7 @@ module entropy_source (
                     sample_count <= sample_count + 8'b1;
                 end
             end
-            // If enable is 0 (or during warm-up), nothing changes: the count
-            // and partial block are kept, and collection resumes where it
-            // left off.
+            // The capture path can retain a partial block while paused.
         end
     end
  

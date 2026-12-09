@@ -29,6 +29,9 @@ retain `ENABLE_GETRANDOM=0`; the enabled integration is exercised in simulation.
   each non-overlapping 512-bit window must contain 128â€“384 ones inclusive.
   The first complete passing window is required before seed blocks enter the
   DRBG. These are engineering thresholds, not measured SP800-90B thresholds.
+  The integrated source runs while the DRBG collects initial or reseed blocks.
+  Each acquisition discards the first eight clocks and starts a fresh block.
+  The health detector retains its counters and fault state between acquisitions.
 - A source fault suppresses RNG output immediately and remains latched until
   global reset. The command adapter also bounds unavailable RNG output to
   1,000,000 system clocks (20 ms at 50 MHz); expiry latches a failure.

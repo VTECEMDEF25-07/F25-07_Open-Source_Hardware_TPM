@@ -57,6 +57,14 @@ module tb_keygen_slot #(parameter IP_TYPE=0, parameter TEST_CASE=0);
    assign health_repetition=rng.enabled.health.repetition;
    assign detector_fault=rng.health_fault;
    initial force rng.enabled.entropy.sampled_bit=sample;
+   if(TEST_CASE==3) begin : acquisition_at_publication
+    // Drive a test-only acquisition so a real detector fault can exercise
+    // the slot publication edge after its own DRBG request has completed.
+    always @(stuck) begin
+     if(stuck) force rng.enabled.entropy_needed=1'b1;
+     else release rng.enabled.entropy_needed;
+    end
+   end
    hash_subsystem sha (.clk_i(clk),.reset_n_i(rst),.raw_request_i(1'b0),.raw_data_i(8'd0),.raw_valid_i(1'b0),.raw_end_i(1'b0),.raw_digest_ready_i(1'b1),
     .hmac_start_en_i(1'b0),.hmac_key_data_i(8'd0),.hmac_key_valid_i(1'b0),.hmac_key_end_i(1'b0),.hmac_message_data_i(8'd0),
     .hmac_message_valid_i(1'b0),.hmac_message_end_i(1'b0),.hmac_digest_ready_i(1'b1),
