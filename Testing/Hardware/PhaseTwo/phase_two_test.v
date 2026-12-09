@@ -97,7 +97,9 @@ module phase_two_test (
                 if(private_op || mismatch) state<=DESTROY;
                 else begin private_op<=1; state<=REQUEST; end
             end
-            DESTROY: state<=SCRUB;
+            // Completion acknowledgment precedes release of the RSA lease.
+            // Keep requesting destruction until the slot accepts it.
+            DESTROY: if(!keygen_slot_valid_o) state<=SCRUB;
             SCRUB: if(keygen_ready_o && !keygen_slot_valid_o)
                 state<=mismatch || error_code!=0 ? FAIL : PASS;
             PASS, FAIL: if(!start) state<=IDLE;
