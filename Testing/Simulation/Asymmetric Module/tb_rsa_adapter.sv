@@ -1,3 +1,8 @@
+// File: tb_rsa_adapter.sv
+// Purpose: Exercise rsa adapter behavior in simulation.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 `timescale 1ns/1ps
 // Adapter-only directed tests. This slot model is NOT generated-key acceptance.
 // Full-width independent public fixtures; never production keys or host exports.

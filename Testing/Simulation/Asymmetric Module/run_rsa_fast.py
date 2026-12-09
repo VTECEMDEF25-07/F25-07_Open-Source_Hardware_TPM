@@ -1,3 +1,8 @@
+# File: run_rsa_fast.py
+# Purpose: Run independent full-width Generic simulations with local Verilator in WSL.
+# Original author: Aaron Grossman (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 """Run independent full-width Generic simulations with local Verilator in WSL.
 
 Windows: wsl.exe --exec python3 <this path> generated|adapter|boundary|reset

@@ -1,3 +1,8 @@
+# File: run_rsa_vendor.py
+# Purpose: Sequential native Questa tests using genuine Altera resource models.
+# Original author: Aaron Grossman (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 """Sequential native Questa tests using genuine Altera resource models.
 
 Obtain the shared simulator before running. No hardware access. Run compile,

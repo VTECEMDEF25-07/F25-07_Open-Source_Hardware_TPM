@@ -1,3 +1,8 @@
+# File: synthesize_rsa_slot.py
+# Purpose: Enabled keygen + AES packet + protected RSA synthesis/virtual-pin fit.
+# Original author: Aaron Grossman (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 """Enabled keygen + AES packet + protected RSA synthesis/virtual-pin fit.
 
 This harness is not a board image, board timing signoff or hardware acceptance.

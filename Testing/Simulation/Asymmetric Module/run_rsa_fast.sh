@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# File: run_rsa_fast.sh
+# Purpose: Run run rsa fast support for Asymmetric Module.
+# Original author: Aaron Grossman (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 # Generic full-width local simulation. Vendor-model evidence uses native Questa.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../../.." && pwd)

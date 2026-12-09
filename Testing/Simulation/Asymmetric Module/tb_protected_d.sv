@@ -1,3 +1,8 @@
+// File: tb_protected_d.sv
+// Purpose: Exercise protected d behavior in simulation.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 `timescale 1ns/1ps
 // Public fixtures only: directly validate the new optional checked-math port.
 module tb_protected_d #(parameter IP_TYPE=0);

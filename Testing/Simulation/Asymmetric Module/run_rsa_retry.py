@@ -1,3 +1,8 @@
+# File: run_rsa_retry.py
+# Purpose: Generic exact private retry after failed derivation, without system reset.
+# Original author: Aaron Grossman (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 """Generic exact private retry after failed derivation, without system reset."""
 import hashlib,json,os,signal,subprocess,time
 from pathlib import Path

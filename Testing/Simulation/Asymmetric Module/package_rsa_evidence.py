@@ -1,3 +1,8 @@
+# File: package_rsa_evidence.py
+# Purpose: Audit frozen acceptance inputs and package review evidence; never invent PASS.
+# Original author: Aaron Grossman (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 """Audit frozen acceptance inputs and package review evidence; never invent PASS.
 
 Native jobs must finish first. Enabled fit failure is retained as a material

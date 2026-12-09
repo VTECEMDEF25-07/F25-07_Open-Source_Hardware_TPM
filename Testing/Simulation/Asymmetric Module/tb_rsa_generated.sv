@@ -1,3 +1,8 @@
+// File: tb_rsa_generated.sv
+// Purpose: Exercise rsa generated behavior in simulation.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 `timescale 1ns/1ps
 // Real full-width keygen -> engine slot -> checked derivation -> team RSA.
 // Reproducible public candidate/witness draws: directed correctness only.

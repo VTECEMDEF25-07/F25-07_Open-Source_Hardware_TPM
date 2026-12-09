@@ -1,3 +1,8 @@
+# File: run_rsa_adapter.py
+# Purpose: Reproduce adapter-only tests. These do not establish generated-slot integration.
+# Original author: Aaron Grossman (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 """Reproduce adapter-only tests. These do not establish generated-slot integration.
 
 Run prepare, compile, boundary, reset, adapter sequentially after obtaining the

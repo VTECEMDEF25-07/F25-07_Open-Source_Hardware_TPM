@@ -1,3 +1,8 @@
+# File: run_protected_d.py
+# Purpose: Validate protected exponent handoff with independent full-width values.
+# Original author: Aaron Grossman (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 """Validate protected exponent handoff with independent full-width values.
 
 Run in WSL with python3. Generic numerical test; native vendor runs separately.

@@ -1,3 +1,8 @@
+// File: tb_rsa_retry.sv
+// Purpose: Exercise rsa retry behavior in simulation.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 `timescale 1ns/1ps
 // Adapter fixture test, NOT generated-slot acceptance. A private derivation
 // failure must erase its copies and permit an exact successful retry WITHOUT
