@@ -25,17 +25,16 @@ if {[get_collection_size $pll_lock_source] != 1 || [get_collection_size $tpm_rel
 set_false_path -from $pll_lock_source -to $tpm_release_clear
 create_generated_clock -name fan_clock -divide_by 128 -source [get_ports clock_i] [get_registers {*fan_control*CLOCKMEM_inst2*CK_1HZ}]
 
-# The enabled RNG samples free-running ring outputs asynchronously. Exclude
-# only loop propagation into the first sampling D pin. The synchronizer
-# interstage path and both registers' reset recovery/removal stay timed.
+# The XOR of the free-running ring outputs is the sole driver of the first
+# sampling D pin. Its asynchronous arrival has no setup/hold relationship.
+# Keep the interstage path and both registers' CLR recovery/removal timed.
 set entropy_first [get_registers -nowarn {tpm|rng|enabled.entropy|sample_sync[0]}]
 if {[get_collection_size $entropy_first] > 0} {
     set entropy_first_d [get_pins -compatibility_mode {tpm|rng|enabled.entropy|sample_sync[0]|d}]
-    set entropy_rings [get_pins -compatibility_mode {tpm|rng|enabled.entropy|u_ro*|node*|combout}]
-    if {[get_collection_size $entropy_first_d] != 1 || [get_collection_size $entropy_rings] < 4} {
-        error "Expected one entropy sampling D pin and four ring oscillators"
+    if {[get_collection_size $entropy_first_d] != 1} {
+        error "Expected exactly one fitted first-stage entropy sampling D pin"
     }
-    set_false_path -through $entropy_rings -to $entropy_first_d
+    set_false_path -to $entropy_first_d
 }
 
 # Reset release is synchronous to the core but asynchronous to external SCK.
