@@ -1,9 +1,5 @@
 # Protected consumer reservation (Phase Two)
 
-Dependency: PR57, `2f4e29a1a058fd7c30f715701f82ac7cb75b8015`.
-AES owns changes to shared slot/engine/scratch files. RSA should reuse this
-contract after AES lands; do not edit shared files concurrently.
-
 `execution_engine_keygen.ENABLE_CONSUMER` defaults to zero for existing callers.
 The containing engine must arbitrate ONE consumer; these ports are private,
 never a host lookup, export endpoint or production authorization service.
@@ -31,7 +27,7 @@ never a host lookup, export endpoint or production authorization service.
 
 The slot address/data port is combinational, 32-bit words MSB first, with
 out-of-range reads zero. The containing engine routes it exclusively to the
-reserved consumer. AES assembles only4/8 words in private registers; RSA can
-reuse the reservation for its129-word n/e/p/q adapter. Neither may put keys in
+reserved consumer. AES assembles only4/8 words in private registers; RSA
+uses the same reservation for its129-word n/e/p/q adapter. Neither may put keys in
 host command/response scratch. Postpublication RNG fault does not revoke a
 committed slot. Fixtures are not Phase Three handles, Names or authorization.

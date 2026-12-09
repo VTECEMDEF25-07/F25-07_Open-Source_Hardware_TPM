@@ -55,7 +55,7 @@ python scripts/test_lifecycle_questa.py --build '<absolute scratch>'
 
 Use a different scratch directory for each configuration. Pair/resource runners support installed genuine Altera models; pair `-Backend both` runs both configurations. Scripts with exposed `-QuestaBin`/vendor-path arguments support installation overrides; math's PowerShell runner retains its explicit installed-tool paths. Coordinate the installed Questa license rather than running vendor sessions concurrently.
 
-The Questa lifecycle runner checks all 28 existing cases for both parameter values, verifies propagation to all resources, runs both TPM parameter values together with the placeholder inactive for 6,000 cycles, and rejects invalid values 2 and -1. The resource differential test also instantiates Generic and Altera wrappers side by side in one compilation, checking actual behavior rather than assuming a parameter value selects the right implementation.
+`test_lifecycle_questa.py` and the vendor Questa runner still invoke a TPM propagation bench targeting the removed hierarchy; that bench requires repair before these runners can qualify the current tree. The resource differential test instantiates Generic and Altera wrappers side by side and checks their behavior independently.
 
 Linux/WSL examples (invoke shell runners with `bash`):
 
@@ -70,7 +70,7 @@ Fit helpers are `scripts/fit_pair_check.ps1`, `IP/scripts/fit_resources.ps1` and
 
 ## Validation and limits
 
-November 8 IP_TYPE validation: both Generic and Altera pass the 28-case lifecycle suite with explicit propagation checks; both TPM configurations keep the placeholder inactive for 6,000 cycles; invalid values 2 and -1 are rejected in Questa. Generic directed/stalled full RSA again matches all 129 output words with 384 input words and 136,232,057 cycles (manifest SHA256 `79f7efc4c7749cfc3eacf14d6b0e963e231b02752f32efce59c6ea8ae08b5eb0`). The resource differential suite passes using Generic and Altera parameterized wrappers together. DE1 Quartus Analysis & Elaboration and DE25 Quartus synthesis pass; the unused placeholder may be optimized away. No new place-and-route, timing closure, physical-board or active full-keygen-fit claim is made.
+Historical November 8 IP_TYPE validation: both Generic and Altera passed the 28-case lifecycle suite with propagation checks; invalid values 2 and -1 were rejected in Questa. Generic directed/stalled full RSA again matches all 129 output words with 384 input words and 136,232,057 cycles (manifest SHA256 `79f7efc4c7749cfc3eacf14d6b0e963e231b02752f32efce59c6ea8ae08b5eb0`). The resource differential suite passes using Generic and Altera parameterized wrappers together. DE1 Quartus Analysis & Elaboration and DE25 Quartus synthesis passed with keygen inactive. No new place-and-route, timing closure, physical-board or active full-keygen-fit claim is made.
 
 | Retained result | Scope |
 |---|---|
@@ -85,17 +85,6 @@ The integrated results above were recorded November 6, 2026, before later author
 Detailed historical development ledgers remain in Git at `6b92b8b`; a local copy is retained in the class workspace's `AI/tmp/keygen-docs-history-6b92b8b/`. Logs/manifests remain under ignored build directories. Historical vendor full-RSA and isolated math/pair fits apply only to their recorded inputs; no claim of fresh source-matched fit, physical acceptance, twenty-seed hardware performance, production entropy quality or certification is made here. Demo/packaging and old local SPI utilities are not distributed by this PR. See the source [README](../../../Source%20Code/Key%20Generation/README.md#integration-limits-and-remaining-work) for remaining work and [AI statement](../../../Source%20Code/Key%20Generation/docs/AI_DISCLOSURE.md) for attribution and course disclosure.
 
 ## Keygen vendor follow-up (November 8, 2026)
-
-The commented board-top FPGA_IP_TYPE define supplies the IP_TYPE default passed
-through TPM_TOP's inactive keygen placeholder to the RAM/multiplier wrappers.
-Both boards select Altera, with fixed Cyclone V/M10K and Agilex 5/M20K metadata.
-Xilinx, unknown backend values and unsupported RAM families fail in the wrappers.
-There is no shared vendor header or extra board-level rejection guard.
-
-[Vendor/README.md](Vendor/README.md) documents the keygen-only propagation,
-resource differential, rejection and actual-board elaboration checks. It also
-maps active Cyclone V RAM to M10K, independently of the inactive placeholder.
-RNG files, tests and behavior belong to another module owner and match main.
 
 Retained strict Verilog-2001 complete RSA with directed candidates and stalls
 matched all 129 output words, consumed 384 input words and completed in

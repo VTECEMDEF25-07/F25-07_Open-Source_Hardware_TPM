@@ -4,16 +4,17 @@ This milestone adds zero TPM command codes. `execution_engine` owns an internal
 `execution_engine_keygen` worker and one protected volatile result slot. It
 preserves the existing AES128/AES256/RSA2048 algorithms and RSA n/e/p/q format.
 It does not implement objects, handles, Names, sessions, authorization, parents,
-wrapping, persistence, or repeatable primary generation. RSA arithmetic consumers
-and n/e/p/q-versus-d adaptation remain a separate task.
+wrapping, persistence, or repeatable primary generation. The optional
+[protected RSA consumer](RSA_PROTECTED_CONSUMER.md) derives checked d from the
+reserved n/e/p/q slot.
 ReadPublic, FlushContext, Create, Load, CreateLoaded and CreatePrimary are not
 added by this milestone.
 
 ## Admission and private interface
 
-`ENABLE_INTERNAL_KEYGEN=0` by default in engine and TPM_TOP. The top connects no
-requester or consumer: request/allow/release are constant inactive and private
-outputs are unconnected. There is no host register, packet route or secret
+`ENABLE_INTERNAL_KEYGEN=0` by default in engine and TPM_TOP. Board keygen request/allow/release inputs are tied inactive. Optional protected
+AES/RSA consumers use the engine's shared reservation; the board RSA route is
+also disabled with requests tied inactive. There is no host register, packet route or secret
 readback endpoint. An enabled internal integration/test instantiates the engine
 with the following protected signals. The `allow` input is an **authorization
 fixture**, not production authorization. Only trusted internal logic may drive it.
@@ -30,8 +31,9 @@ fixture**, not production authorization. Only trusted internal logic may drive i
   Sizes are 4, 8, 129 words respectively. A completed slot survives completion
   acknowledgment, until explicit release or shared reset.
 * `keygen_private_address_i[7:0]` reads only a valid slot and in-range address;
-  all other reads return zero. The containing engine hides this fixture read
-  port while AES owns the reservation and routes the one address port to AES.
+  all other reads return zero. The containing engine masks this fixture read
+  port during either AES or RSA reservation and routes the address/data port
+  exclusively to the reserved consumer.
   AES is key words; RSA is n[0..63], e[64],
   p[65..96], q[97..128]. All words/bytes are MSB first. No partial result is
   visible. These are private consumer wires, not a transport API.
@@ -136,5 +138,5 @@ See `Testing/Simulation/Execution Engine/KEYGEN_VALIDATION.md` for reproducible
 commands, exact evidence and coverage limits. Simulation does not establish
 physical entropy, side-channel resistance, complete TPM security or final-image
 board acceptance. Phase Three must replace the allow fixture with authorization,
-assign real objects/handles/Names, integrate protected consumers and implement
-object lifetime/persistence. Fresh RNG is not repeatable CreatePrimary.
+assign real objects/handles/Names, connect the existing protected consumers to
+standard host commands, and implement object lifetime/persistence. Fresh RNG is not repeatable CreatePrimary.

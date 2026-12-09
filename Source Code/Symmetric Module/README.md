@@ -7,7 +7,7 @@ Date: October 13, 2026
 
 This directory contains reusable symmetric RTL. Testbenches, Questa runners and the software-HMAC demonstration are in [Testing/Simulation/Symmetric Module](../../Testing/Simulation/Symmetric%20Module/README.md). The standalone DE1 board wrapper is in [Project/DE1/Symmetric Demo](../../Project/DE1/Symmetric%20Demo/README.md).
 
-The existing DE1 and DE25 TPM projects do not yet instantiate this symmetric module. This relocation preserves the current RTL behavior and does not add TPM command integration.
+The optional EncryptDecrypt2 packet path instantiates the primitive symmetric worker; board defaults disable it. See the [engine integration](../Execution%20Engine/README.md) for the generated-key path and its limits. Session/HMAC integration remains separate.
 
 `symm_top` accepts one internal job at a time. It does not parse SPI packets; it assumes
 the execution engine will handle the host's incoming bytes and organizing that information for the 
@@ -87,11 +87,7 @@ and outer HMAC messages through the shared engine. It holds its final digest
 until accepted and clears its own key/intermediate registers before publishing
 that result. Reset the HMAC client and shared SHA engine together.
 
-Add `hmac_sha256.v` to the appropriate production
-source lists alongside the shared SHA files. The complete `hash_subsystem`
-wrapper also needs `pcr_controller` and `pcr_registers`, which remain absent
-from the reviewed hash branch. The previous placeholder remains as a historical reference. The board-only demo rejects session requests because it has
-no connected HMAC service.
+The board-only demo rejects session requests because it has no connected HMAC service.
 
 ## Command scheduling
 

@@ -56,8 +56,6 @@ The implementation lives in `rtl/common/`, `rtl/aes/`, `rtl/rsa_rtl/`, `rtl/arit
 
 TPM command handling, authorization, production entropy/DRBG and hierarchy seeds, object wrapping, CRT preparation and protected storage remain external. The receiver must implement the whole-key ownership/discard contract; receiving the last word alone does not accept a key.
 
-The shared [DE1/DE25 projects](../../Project/README.md) contain a temporary keygen hierarchy so `TPM_TOP.IP_TYPE` reaches the resource wrappers. The placeholder's clock/reset are connected, all request/source/ownership inputs are tied inactive, and outputs are unused. Synthesis may remove it entirely. It is not connected to TPM commands, entropy, storage or responses. Demonstration transport and packaging are local-only. Public deterministic fixtures are not production entropy.
+The [engine-owned lifecycle](../Execution%20Engine/KEYGEN_LIFECYCLE.md) connects the core to the shared RNG and protected volatile slot, with optional AES/RSA consumers. In the [DE1/DE25 projects](../../Project/README.md), keygen remains disabled by default and its internal requests are tied inactive; no host key-creation command is implemented. Public deterministic fixtures are test-only.
 
 Before claiming hardware release acceptance, resolve generic RAM inference/full-core fit, validate source-matched timing and reset/CDC, and run physical correctness, normal-stream multi-seed performance, recovery and cooling/soak tests. Directed known-candidate simulations establish functional behavior, not prime-search performance, side-channel resistance or certification.
-
-Historical CPU work remains on `aaron/keygen-cpu` at `c90610165605cac55243522847c5e5f50f60ef08`. Earlier review ledgers are retained in Git history; they are not additional required reading.

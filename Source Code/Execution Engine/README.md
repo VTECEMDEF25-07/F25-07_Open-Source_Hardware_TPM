@@ -1,38 +1,19 @@
 # Execution engine integration
 
-This branch connects the SPI command/response path to the shared SHA-256
-engine and adds a simulation path from a TPM2_EncryptDecrypt2 packet to the
-existing AES controller. The two commands share the same packet buffer and
-header parsing.
-
-## Command flow
-
-```text
-Host → SPI → tpm_io → tpm_crb → TPM_TOP
-                                  ├─ Legacy → management + Phase One engine
-                                  ├─ Hash → Phase One engine → Hash worker → shared SHA-256
-                                  └─ Optional EncryptDecrypt2 → key service → AES
-
-Phase One engine (or optional AES handler) → tpm_crb → SPI → host
-```
-
-| File or module | Role |
-| --- | --- |
-| [`tpm_io.v`](../IO%20Interface/tpm_io.v) | Connects the SPI transport to the command/response buffer and passes down the AES command enable flag. |
-| [`tpm_crb.v`](../IO%20Interface/tpm_crb.v) | Reads the common 10-byte header, buffers the remaining bytes for supported commands, and lets the selected handler read them by address. It writes the response header and streams the handler's reply bytes back into the SPI FIFO. |
-| [`TPM_TOP.v`](../TPM_TOP.v) | Preserves inherited management/engine routes, passes Hash to the Phase One execution engine, and selects the optional AES handler only when enabled. It connects the engine to the raw SHA requester and exposes the optional AES key-service handshake. |
-| [`execution_engine`](execution_engine.v) | Accepts Hash only while idle, captures its tag/code/size/operational state, dispatches the focused worker once, waits for actual completion, and publishes status/length through shared post-processing. Its command-buffer ports carry request addresses and reply bytes. `TPM_TOP` enables `ENABLE_HASH_COMMAND`; the default is zero for existing standalone engine users. |
-| [`execution_engine_hash`](execution_engine.v) | Runs as a child of the Phase One engine. Validates the Hash request, streams the message bytes to shared SHA-256, waits for the digest, and formats the digest and null validation ticket. |
-| [`execution_engine_aes_packet`](execution_engine.v) | Reads the key handle, password record, input length and data, direction, mode, and IV. It buffers the data, starts the decoded job, and formats the output data, updated IV, and password acknowledgment on success. |
-| [`execution_engine_encryptdecrypt2`](execution_engine.v) | Requests the key by handle and waits for the key service. A rejected request returns an error before AES starts. An approved request supplies the resolved key, IV, direction, and buffer descriptor to the symmetric worker. |
-| [`symm_top`](../Symmetric%20Module/symmetric_top.v) | Runs the decoded AES job through the existing primitive controller. The worker reads and writes bytes through its RAM interface. The packet handler supplies in-place scratch storage for the current command. |
+The Phase One engine owns Hash, GetRandom and PCR command handling, the
+internal keygen lifecycle, and protected AES/RSA slot reservations. Optional
+EncryptDecrypt2 packet handling uses the shared command/response path.
+See the [handoff capability matrix](../../README.md#phase-two-handoff-capability-matrix)
+for board defaults and supported scopes, [PCR profile](PCR_PROFILE.md),
+[keygen lifecycle](KEYGEN_LIFECYCLE.md), and
+[protected RSA consumer](RSA_PROTECTED_CONSUMER.md) for their contracts.
 
 ## Routing compatibility
 
 `TPM_TOP` enables `PRESERVE_LEGACY_COMMANDS` on the IO/CRB wrappers.
-Only Hash and EncryptDecrypt2 use scoped packet parsing and dynamic
-responses. Other commands retain inherited handle/session parsing,
-management/engine dispatch, completion and ten-byte response behavior.
+Hash, GetRandom, PCR Read/Extend, PCR-bank GetCapability and EncryptDecrypt2
+use scoped packet handling. Other commands retain inherited handle/session
+parsing, management/engine dispatch, completion and ten-byte response behavior.
 The standalone scoped CRB mode keeps its prior default behavior.
 
 A disabled EncryptDecrypt2 request still reaches the scoped rejection
