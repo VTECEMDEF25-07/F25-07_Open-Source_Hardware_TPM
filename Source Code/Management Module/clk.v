@@ -1,3 +1,9 @@
+// File: clk.v
+// Purpose: Generate a behavioral test clock; not intended for synthesis.
+// Original author: T. Martin
+// Contributors: Emma Wallace (repository contribution).
+// AI assistance: Codex standardized this header; no implementation change.
+
 ////////////////////////////////////////////////////////////////////////////////
 // Filename:    clk.v
 // Author:      T. Martin

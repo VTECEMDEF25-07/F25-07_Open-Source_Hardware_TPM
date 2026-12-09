@@ -1,3 +1,8 @@
+// File: management_module_top.v
+// Purpose: Provide a board-test wrapper for the TPM management module.
+// Original author: Emma Wallace
+// AI assistance: Codex standardized this header; no implementation change.
+
 ////////////////////////////////////////////////////////////////////////////////////////
 // Filename:     management_module_top.v
 // Author:       Emma Wallace

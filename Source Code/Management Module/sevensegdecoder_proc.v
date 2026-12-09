@@ -1,3 +1,8 @@
+// File: sevensegdecoder_proc.v
+// Purpose: Decode values into seven-segment display outputs.
+// Original author: Emma Wallace
+// AI assistance: Codex standardized this header; no implementation change.
+
 ////////////////////////////////////////////////////////////////////////////////
 // Filename:    sevensegdecoder_proc.v
 // Author:      Emma Wallace

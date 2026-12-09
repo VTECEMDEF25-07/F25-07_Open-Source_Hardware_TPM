@@ -1,3 +1,8 @@
+// File: management_module.v
+// Purpose: Manage TPM operating state, hierarchy enables, and response status.
+// Original author: Emma Wallace
+// AI assistance: Codex standardized this header; no implementation change.
+
 ////////////////////////////////////////////////////////////////////////////////////////
 // Filename:     management_module.v
 // Author:       Emma Wallace
