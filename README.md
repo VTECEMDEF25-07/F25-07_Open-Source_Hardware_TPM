@@ -3,6 +3,12 @@
 
 Virginia Tech Lenovo-sponsored senior design project.
 
+The full Phase Two engineering image fits the DE25 at **31,815 of 46,800
+ALMs (68%)**. The physical board generated a fresh RSA-2048 key, completed
+public and private operations and erased the slot. Use the
+[DE25 Phase Two build and hardware tests](Testing/Hardware/PhaseTwo/README.md)
+to reproduce the enabled configuration.
+
 ## Layout
 
 - `Project/DE1/`: DE1-SoC Quartus project, board wrapper, pins and constraints (direct 50 MHz, no PLL).
@@ -42,7 +48,9 @@ Key generation: [design and review](Source%20Code/Key%20Generation/README.md), [
 
 ## Phase Two handoff capability matrix
 
-Audited December 8, 2026 against develop 701af27 (PR58 and PR59). PR60 was closed without merge; its area optimizations are excluded.
+The default configuration below follows the December 8, 2026 handoff.
+The optimization branch ports the earlier RAM-backed arithmetic to merged
+main and adds a separately buildable engineering profile.
 
 | Capability | Default board configuration | Optional / internal support and limits |
 | --- | --- | --- |
@@ -54,10 +62,14 @@ Audited December 8, 2026 against develop 701af27 (PR58 and PR59). PR60 was close
 | EncryptDecrypt2 | Disabled: ENABLE_ENCRYPTDECRYPT2=0 | AES-256 CFB, 16-byte IV, up to 1024 payload bytes. Handle/empty-password/allow fixtures are not production authorization. |
 | AES/RSA generation | Disabled: ENABLE_INTERNAL_KEYGEN=0 | Internal protected volatile slot; no standard host creation command. |
 | Generated AES consumption | Disabled: ENABLE_AES_SLOT_CONSUMER=0 | AES-256 optional packet route; AES-128 internal decoded worker only. Known-key fixture separately disabled: ENABLE_AES_KEY_FIXTURE=0. |
-| RSA-2048 consumption | Internal-only; board requests inactive and consumer disabled | Checked private-d derivation and public/private arithmetic in simulation; no padding or RSA host commands. DE25 enabled harness estimates 127% ALMs; no completed fit/timing. |
+| RSA-2048 consumption | Internal-only; board requests inactive and consumer disabled | The engineering profile passes public/private known answers and live key generation on the DE25. Standard RSA host commands and padding remain open. |
 | Standard object lifecycle / RSA commands | Unsupported by these integrations | Create/CreatePrimary/CreateLoaded/Load/ReadPublic/FlushContext and RSA Encrypt/Decrypt/Sign/VerifySignature need real implementations; inherited placeholders do not count. |
 | Production security services | Incomplete | Real sessions/policy, handles/Names, wrapping, hierarchy seeds, NV persistence and entropy qualification remain open. |
 
-Evidence: [engine profiles](Source%20Code/Execution%20Engine/README.md), [RSA contract](Source%20Code/Execution%20Engine/RSA_PROTECTED_CONSUMER.md), [RSA validation](Testing/Simulation/Asymmetric%20Module/RSA_VALIDATION.md). Retained functional evidence is not a fresh post-merge run or board acceptance.
+The [engineering image results](Testing/Hardware/PhaseTwo/README.md) cover
+physical acceptance on this branch. Earlier tests are recorded in the
+[engine profiles](Source%20Code/Execution%20Engine/README.md),
+[RSA contract](Source%20Code/Execution%20Engine/RSA_PROTECTED_CONSUMER.md)
+and [RSA simulation history](Testing/Simulation/Asymmetric%20Module/RSA_VALIDATION.md).
 
 See [the consolidated handoff backlog](FUTURE_WORK.md) for priorities, proposed owners and acceptance criteria.

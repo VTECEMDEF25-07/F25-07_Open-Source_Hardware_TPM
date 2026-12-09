@@ -1,0 +1,355 @@
+{
+  "image_source": "7ddde59eefcb1a51c2eecae436126f1e87a926cd",
+  "base_main": "a2e5746",
+  "image_sha256": "32c5ff434007cbae81dd20690c14ff76736ebb69223a7974b90fce1c6e32a771",
+  "device": "A5ED013BB32AE4SCS",
+  "quartus": "Prime Pro 26.1.0 Build 110",
+  "fitter": [
+    "Device Status : Final",
+    "Logic utilization (in ALMs) : 31,815 / 46,800 ( 68 % )",
+    "Total dedicated logic registers : 44680",
+    "Total pins : 10 / 414 ( 2 % )",
+    "Total block memory bits : 267,552 / 7,331,840 ( 4 % )",
+    "Total RAM Blocks : 33 / 358 ( 9 % )",
+    "Total DSP Blocks : 8 / 376 ( 2 % )",
+    "Total GTS Transceiver Channels : 0 / 4 ( 0 % )",
+    "Total HSSI Ethernet Channels : 0 / 1 ( 0 % )",
+    "Total HSSI PCIEs : 0 / 1 ( 0 % )",
+    "Total HSSI HPS : 0 / 1 ( 0 % )",
+    "Total PLLs : 1 / 11 ( 9 % )"
+  ],
+  "timing_worst_slack_ns_by_clock": {
+    "Setup": {
+      "spi_clock": 0.385,
+      "pll_clock_50": 1.667,
+      "n/a": 12.012,
+      "board_clock": 15.058,
+      "fan_clock": 15.621,
+      "altera_reserved_tck": 16.357
+    },
+    "Hold": {
+      "fan_clock": 0.012,
+      "pll_clock_50": 0.075,
+      "altera_reserved_tck": 0.093,
+      "spi_clock": 0.122,
+      "board_clock": 0.131,
+      "n/a": 2.775
+    },
+    "Recovery": {
+      "spi_clock": 2.546,
+      "pll_clock_50": 3.467,
+      "fan_clock": 17.504,
+      "altera_reserved_tck": 65.613
+    },
+    "Removal": {
+      "fan_clock": 0.047,
+      "altera_reserved_tck": 0.17,
+      "pll_clock_50": 0.32,
+      "spi_clock": 10.775
+    },
+    "Minimum Pulse Width": {
+      "board_clock": 6.761,
+      "pll_clock_50": 9.379,
+      "spi_clock": 14.794,
+      "altera_reserved_tck": 30.664,
+      "fan_clock": 1279.561
+    }
+  },
+  "timing_summary_sha256": "22adcfce7627f0368a121ab1d8a8f3ab8e8b68f9c8b3a22218456fef3b88bfdf",
+  "independent_spi_timing_audit_sha256": "16dfe8303b2446984ac5834c0eee08d7727ae3df91411d3b8f2a193c04a6f123",
+  "detailed_timing_audit_sha256": "ccfac0a1afd5233461d2c88491afe5d026cd50ff2061286dc354dd0e5b07dd03",
+  "volatile_programming_and_rsa_known_answer_test": {
+    "report_sha256": "648245b0b69e411fa2cce27991d6853750e18033750161b4ce69f340b9ce4c01",
+    "terminal": "d2590b00",
+    "operand_bits": 2048,
+    "words_compared_per_operation": 64,
+    "operations": [
+      "public",
+      "private"
+    ]
+  },
+  "hardware_tests": [
+    {
+      "report": "p2board6-aes-full-100khz-01.json",
+      "report_sha256": "82504f98e3dee94f3606707647230ec95bbb34c3967db0dd3b8647b1ee6879ab",
+      "suite": "aes-256-cfb128-kat",
+      "spi_hz": 100000,
+      "utc": "2026-12-09T03:52:06.325785+00:00",
+      "result": "PASS",
+      "checks": {
+        "transport": {
+          "did_vid_wire": "37305456",
+          "locality0_access": "0xa1"
+        },
+        "startup": {
+          "type": "TPM_SU_CLEAR"
+        },
+        "aes-open": {
+          "exit_code": 0,
+          "markers": [
+            "aes-open state=11 probe=d25b0540",
+            "DE25_PHASE_TWO_AES_FIXTURE_HELD"
+          ],
+          "quartus_run_elapsed": "00:00:00"
+        },
+        "encrypt": {
+          "bytes": 32,
+          "data": "dc7e84bfda79164b7ecd8486985d386039ffed143b28b1c832113c6331e5407b",
+          "iv_out": "39ffed143b28b1c832113c6331e5407b"
+        },
+        "decrypt": {
+          "bytes": 32,
+          "data": "6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e51",
+          "iv_out": "39ffed143b28b1c832113c6331e5407b"
+        },
+        "max_payload": {
+          "encrypt": {
+            "data_bytes": 1024,
+            "response_bytes": 1063,
+            "sha256": "4c707557bf336c81a9eb693e33291007ece642568034fe9e092c61656d28ebb1",
+            "iv_out": "fe39797e3af0a947cc1f117c0a08e019"
+          },
+          "decrypt": {
+            "data_bytes": 1024,
+            "response_bytes": 1063,
+            "sha256": "1f6597282a4807ec6e8ee962f7c83f784ea5f7a09cf65288746de357f0bcc72d",
+            "iv_out": "fe39797e3af0a947cc1f117c0a08e019"
+          }
+        },
+        "aes-close": {
+          "exit_code": 0,
+          "markers": [
+            "aes-close state=9 probe=d2590500",
+            "DE25_PHASE_TWO_PASS aes-close"
+          ],
+          "quartus_run_elapsed": "00:00:01"
+        }
+      },
+      "tester_sha256": "b8e34fcd5f24feba34edcf960184082d95cb5374505690e117b6fafd8e60d0ed"
+    },
+    {
+      "report": "p2board6-aes-full-15mhz-01.json",
+      "report_sha256": "0937ded06ad457c4df97d51663320706966fe737cc39c48d4d477a767423c9c6",
+      "suite": "aes-256-cfb128-kat",
+      "spi_hz": 15000000,
+      "utc": "2026-12-09T03:52:10.084106+00:00",
+      "result": "PASS",
+      "checks": {
+        "transport": {
+          "did_vid_wire": "37305456",
+          "locality0_access": "0xa1"
+        },
+        "startup": {
+          "type": "TPM_SU_CLEAR"
+        },
+        "aes-open": {
+          "exit_code": 0,
+          "markers": [
+            "aes-open state=11 probe=d25b0540",
+            "DE25_PHASE_TWO_AES_FIXTURE_HELD"
+          ],
+          "quartus_run_elapsed": "00:00:01"
+        },
+        "encrypt": {
+          "bytes": 32,
+          "data": "dc7e84bfda79164b7ecd8486985d386039ffed143b28b1c832113c6331e5407b",
+          "iv_out": "39ffed143b28b1c832113c6331e5407b"
+        },
+        "decrypt": {
+          "bytes": 32,
+          "data": "6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e51",
+          "iv_out": "39ffed143b28b1c832113c6331e5407b"
+        },
+        "max_payload": {
+          "encrypt": {
+            "data_bytes": 1024,
+            "response_bytes": 1063,
+            "sha256": "4c707557bf336c81a9eb693e33291007ece642568034fe9e092c61656d28ebb1",
+            "iv_out": "fe39797e3af0a947cc1f117c0a08e019"
+          },
+          "decrypt": {
+            "data_bytes": 1024,
+            "response_bytes": 1063,
+            "sha256": "1f6597282a4807ec6e8ee962f7c83f784ea5f7a09cf65288746de357f0bcc72d",
+            "iv_out": "fe39797e3af0a947cc1f117c0a08e019"
+          }
+        },
+        "aes-close": {
+          "exit_code": 0,
+          "markers": [
+            "aes-close state=9 probe=d2590500",
+            "DE25_PHASE_TWO_PASS aes-close"
+          ],
+          "quartus_run_elapsed": "00:00:01"
+        }
+      },
+      "tester_sha256": "b8e34fcd5f24feba34edcf960184082d95cb5374505690e117b6fafd8e60d0ed"
+    },
+    {
+      "report": "p2board6-getrandom-reseed-15mhz-01.json",
+      "report_sha256": "715e6cbe79a0c90e4dd9b186f00738981e1eb93301983e641dc629dc739eb6bb",
+      "suite": "getrandom-reseed-run",
+      "spi_hz": 15000000,
+      "utc": "2026-12-09T03:52:29.785886+00:00",
+      "result": "PASS",
+      "checks": {
+        "transport": {
+          "did_vid_wire": "37305456",
+          "locality0_access": "0xa1"
+        },
+        "startup": {
+          "type": "TPM_SU_CLEAR"
+        },
+        "reseed_run": {
+          "blocks_checked": 1026,
+          "elapsed_seconds": 3.481,
+          "rolling_sha256": "e4e9685e8e2e69ff03a2764c5b0bb4f947ff38a838e701295c0a1e40e72b0e48"
+        }
+      },
+      "tester_sha256": "b8e34fcd5f24feba34edcf960184082d95cb5374505690e117b6fafd8e60d0ed"
+    },
+    {
+      "report": "p2board6-live-aes-idle180-01.json",
+      "report_sha256": "e8b27c8b394d4e8fd8689a730dc56b0c45391361e02284c22bd1e4c75b262319",
+      "suite": "live-aes-generation",
+      "spi_hz": 100000,
+      "utc": "2026-12-09T03:52:49.039823+00:00",
+      "result": "PASS",
+      "checks": {
+        "transport": {
+          "did_vid_wire": "37305456",
+          "locality0_access": "0xa1"
+        },
+        "startup": {
+          "type": "TPM_SU_CLEAR"
+        },
+        "live-aes": {
+          "exit_code": 0,
+          "markers": [
+            "live-aes state=2 probe=d2520400",
+            "live-aes state=9 probe=d2590400",
+            "DE25_PHASE_TWO_PASS live-aes"
+          ],
+          "quartus_run_elapsed": "00:00:01"
+        }
+      },
+      "tester_sha256": "b8e34fcd5f24feba34edcf960184082d95cb5374505690e117b6fafd8e60d0ed",
+      "idle_seconds_after_startup": 180.0
+    },
+    {
+      "report": "p2board6-live-rsa-after-startup-01.json",
+      "report_sha256": "a10a98bc5654451579633a22eaeb944f891697fc82707f36c6e8545925695df7",
+      "suite": "live-rsa-generation",
+      "spi_hz": 100000,
+      "utc": "2026-12-09T03:50:34.506378+00:00",
+      "result": "PASS",
+      "checks": {
+        "transport": {
+          "did_vid_wire": "37305456",
+          "locality0_access": "0xa1"
+        },
+        "startup": {
+          "type": "TPM_SU_CLEAR"
+        },
+        "live-rsa": {
+          "exit_code": 0,
+          "markers": [
+            "live-rsa state=2 probe=d2520800",
+            "live-rsa state=5 probe=d2550840",
+            "live-rsa state=9 probe=d2590a00",
+            "DE25_PHASE_TWO_PASS live-rsa"
+          ],
+          "quartus_run_elapsed": "00:01:11"
+        }
+      },
+      "tester_sha256": "b8e34fcd5f24feba34edcf960184082d95cb5374505690e117b6fafd8e60d0ed",
+      "idle_seconds_after_startup": 0
+    },
+    {
+      "report": "p2board6-spi-100khz-01.json",
+      "report_sha256": "9ce3f3af590bd79e5f014388b1b39bf0e659f0f86b91247d50bcb3498886d087",
+      "suite": "startup-hash-pcr-getrandom",
+      "spi_hz": 100000,
+      "utc": "2026-12-09T03:52:05.443462+00:00",
+      "result": "PASS",
+      "checks": {
+        "transport": {
+          "did_vid_wire": "37305456",
+          "locality0_access": "0xa1"
+        },
+        "startup": {
+          "type": "TPM_SU_CLEAR"
+        },
+        "sha256": {
+          "message": "abc",
+          "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "verified_again_after_getrandom": true
+        },
+        "pcr": {
+          "bank": "SHA-256",
+          "count": 24,
+          "pages": 3,
+          "update_count": 0
+        },
+        "getrandom": {
+          "requested": [
+            32,
+            33
+          ],
+          "returned": [
+            32,
+            32
+          ],
+          "sample_sha256": [
+            "5cefe764d94efeed548e9c2f7ef6b2e4d3cfec45dbdd9d7f95020b15c4cf2f26",
+            "9af558e7a5123ca79bca24260724b012da3d8a961bc0fdf670c162bb265e38dc"
+          ]
+        }
+      },
+      "tester_sha256": "b8e34fcd5f24feba34edcf960184082d95cb5374505690e117b6fafd8e60d0ed"
+    },
+    {
+      "report": "p2board6-spi-15mhz-01.json",
+      "report_sha256": "59e64413698e6325d6591016764973e6d3edba0d368553823e8178f71b00c581",
+      "suite": "startup-hash-pcr-getrandom",
+      "spi_hz": 15000000,
+      "utc": "2026-12-09T03:52:09.495837+00:00",
+      "result": "PASS",
+      "checks": {
+        "transport": {
+          "did_vid_wire": "37305456",
+          "locality0_access": "0xa1"
+        },
+        "startup": {
+          "type": "TPM_SU_CLEAR"
+        },
+        "sha256": {
+          "message": "abc",
+          "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "verified_again_after_getrandom": true
+        },
+        "pcr": {
+          "bank": "SHA-256",
+          "count": 24,
+          "pages": 3,
+          "update_count": 0
+        },
+        "getrandom": {
+          "requested": [
+            32,
+            33
+          ],
+          "returned": [
+            32,
+            32
+          ],
+          "sample_sha256": [
+            "d8111005d2643eac6812559c5546162251109ae5fe7caed31d883763f063ac48",
+            "4632b96ecbeecbc50bf4274283e48e9e1770c91ffa65a2c1ac7778ed47b82eee"
+          ]
+        }
+      },
+      "tester_sha256": "b8e34fcd5f24feba34edcf960184082d95cb5374505690e117b6fafd8e60d0ed"
+    }
+  ]
+}

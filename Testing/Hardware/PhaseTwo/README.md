@@ -7,6 +7,54 @@ The test controller supplies the internal key-generation and RSA request
 handshakes. Standard TPM object creation, authorization and RSA commands
 remain Phase Three work.
 
+## Measured fit
+
+Quartus Prime Pro 26.1 placed and routed the engineering profile from
+`7ddde59` for the physical DE25. It uses **31,815 of 46,800 ALMs (68%)**,
+44,680 dedicated registers, 33 of 358 RAM blocks, 8 of 376 DSP blocks and
+one PLL. This leaves 14,985 ALMs available. The 50 MHz core has 1.667 ns
+of setup margin. Across all four timing corners, the worst setup, hold,
+recovery and removal margins were +0.385, +0.012, +2.546 and +0.047 ns.
+The SPI timing audit passed. Directed TimeQuest checks found zero unconstrained
+clock, input or output path counts and no ignored timing exceptions.
+
+RSA-2048 retains 64 32-bit limbs for the operand, exponent and modulus. The
+Montgomery engine uses RAM-backed operands and a pipelined multiply instead
+of full-width register arithmetic. Key generation checks prime bounds as
+each limb arrives. Synchronous block RAM holds all 1,024 AES payload bytes.
+In isolated Quartus synthesis, the packet subsystem fell from 10,790 to
+3,409 estimated ALMs and from 13,317 to 5,117 registers. AES advertises
+data availability after the complete response reaches the SPI FIFO.
+
+The physical entropy source runs while the DRBG collects its seed or reseed.
+The design retains the eight-cycle oscillator warm-up, the original health
+thresholds and sticky source faults. The asynchronous raw input to the first
+sampler flip-flop is excluded from synchronous setup analysis. The sampler
+interstage and both reset pins remain timed. Quartus still emits design-rule
+diagnostics for clock crossings, reset and I/O paths, and the intentional
+ring oscillators. The build and hardware checks cover the engineering image;
+entropy qualification and TPM conformance require separate evidence.
+
+## Physical results
+
+The programmed SOF SHA-256 was
+`32c5ff434007cbae81dd20690c14ff76736ebb69223a7974b90fce1c6e32a771`.
+The known-answer test matched both full 2,048-bit results and confirmed
+destruction. A second test used the board RNG to generate a fresh RSA key,
+ran a public/private round trip, and cleared the slot. The JTAG test run
+took 71 seconds for this draw.
+
+At both **100 kHz and 15 MHz SPI**, the board passed Startup, SHA-256,
+three pages covering all 24 SHA-256 PCRs, and GetRandom. AES-256 CFB
+matched the two-block NIST vector and the independent 1,024-byte packet
+oracle in both directions. The large packet test checked the full
+1,063-byte response, including the returned IV and authorization fields.
+After one reset and Startup, 1,026 consecutive GetRandom requests returned
+distinct, nonzero 32-byte blocks across the configured reseed interval.
+Live AES generation also passed after 180 seconds of idle time.
+The [machine-readable record](evidence.json) identifies the exact SOF,
+per-clock timing margins, physical test results and raw report hashes.
+
 ## Build and load
 
 From the repository root in PowerShell, with the Agilex 5 Quartus Prime Pro
@@ -42,11 +90,12 @@ under the Terasic board controller.
    64 output words for each of two independent modular exponentiation
    vectors, checks completion and waits for slot destruction. Python derives
    the expected results from the repository's verified fixture.
-2. **TPM commands over SPI.** Use the dedicated FT232H serial and the SHA-256
-   of the same programmed image. Each run creates a new JSON report.
+2. **TPM commands over SPI.** Supply the dedicated FT232H serial and the
+   programmed SOF. Each run records the SOF hash in a new JSON report.
 3. **AES over SPI.** The AES run acquires a slot holding the public NIST
    AES-256 CFB fixture. It checks encryption, decryption, returned IVs and
-   response framing before releasing the slot.
+   response framing, then encrypts and decrypts a 1,024-byte payload before
+   releasing the slot.
 4. **Live key generation.** `live-aes` takes its key material from the board
    RNG. `live-rsa` runs generation followed by a public/private round trip
    of a 64-word representative. RNG health, completion errors and the
@@ -56,8 +105,9 @@ under the Terasic board controller.
 ```powershell
 python "$test/test_spi.py" --serial FTA6H280 --sof $sof --output "$out/spi.json"
 python "$test/test_spi.py" --serial FTA6H280 --sof $sof --aes-kat --output "$out/aes.json"
-& "$test/Test-Board.ps1" -Mode live-aes
-& "$test/Test-Board.ps1" -Mode live-rsa
+python "$test/test_spi.py" --serial FTA6H280 --sof $sof --live-aes --output "$out/live-aes.json"
+python "$test/test_spi.py" --serial FTA6H280 --sof $sof --live-rsa --output "$out/live-rsa.json"
+python "$test/test_spi.py" --serial FTA6H280 --sof $sof --reseed-run --output "$out/reseed.json"
 ```
 
 The engineering JTAG interface reports test progress, completion status and
