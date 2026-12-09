@@ -70,18 +70,25 @@ def build(output):
     fixture_rom = '''
     reg [31:0] draws [0:383];
     reg [8:0] draw_index;
+    reg draw_exhausted;
     initial $readmemh("rsa_draws.hex",draws);
-    always @(posedge clock_i or negedge reset_n_i)
-        if(!reset_n_i) draw_index<=0;
-        else if(!fixture_i || kg_open) draw_index<=0;
-        else if(kg_word_ready && draw_index<384) draw_index<=draw_index+1'b1;
+    always @(posedge clock_i or negedge reset_n_i) begin
+        if(!reset_n_i) begin
+            draw_index<=0; draw_exhausted<=0;
+        end else if(!fixture_i || kg_open) begin
+            draw_index<=0; draw_exhausted<=0;
+        end else if(kg_word_ready) begin
+            if(draw_index<384) draw_index<=draw_index+1'b1;
+            else draw_exhausted<=1;
+        end
+    end
     '''
     text = replace_once(text, '    execution_engine_keygen #', fixture_rom+'\n    execution_engine_keygen #')
     for port, real, alternative in [
             ('source_grant_i','kg_grant',"1'b1"), ('source_closed_i','kg_closed',"1'b1"),
             ('source_word_i','kg_word','draws[draw_index]'),
             ('source_valid_i','kg_word_valid','draw_index<384'),
-            ('source_fault_i','kg_fault','draw_index>=384 && kg_word_ready')]:
+            ('source_fault_i','kg_fault','draw_exhausted')]:
         text = replace_once(text, f'.{port}({real})', f'.{port}(fixture_i ? ({alternative}) : {real})')
     text = replace_once(text, '.key_open_i(kg_open)', '.key_open_i(kg_open && !fixture_i)')
     engine.write_text(text)

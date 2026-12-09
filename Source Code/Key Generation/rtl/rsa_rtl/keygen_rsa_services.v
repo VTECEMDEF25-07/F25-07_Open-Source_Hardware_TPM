@@ -38,6 +38,10 @@ module keygen_rsa_services (
     reg [11:0] read_base_reg;
     reg read_peer_reg;
     reg [1023:0] value_reg, peer_reg, minus_one_reg;
+    reg below_bound, below_minus_one, equal_minus_one, equals_one, below_two;
+    reg have_minus_one;
+    wire [31:0] bound_word = LOWER_BOUND[index_reg[4:0]*32 +: 32];
+    wire [31:0] minus_one_word = minus_one_reg[index_reg[4:0]*32 +: 32];
     reg distance_borrow, distance_le_positive, distance_ge_negative, too_close;
     reg [10:0] twos_reg, square_remaining_reg;
     reg [9:0] bit_index_reg;
@@ -165,6 +169,8 @@ module keygen_rsa_services (
             arg0_reg<=0;arg1_reg<=0;arg2_reg<=0;arg3_reg<=0;
             index_reg<=0;read_base_reg<=0;read_peer_reg<=0;
             value_reg<=0;peer_reg<=0;minus_one_reg<=0;
+            below_bound<=0; below_minus_one<=0; equal_minus_one<=1;
+            equals_one<=1; below_two<=1; have_minus_one<=0;
             distance_borrow<=0;distance_le_positive<=1;distance_ge_negative<=1;too_close<=0;
             twos_reg<=0;square_remaining_reg<=0;bit_index_reg<=0;
             remainder_reg<=0;divisor_reg<=0;exponent_filter_reg<=0;prime_index_reg<=0;write_component_reg<=0;
@@ -176,6 +182,8 @@ module keygen_rsa_services (
                     op_reg<=cmd_op_i;arg0_reg<=cmd_arg0_i;arg1_reg<=cmd_arg1_i;
                     arg2_reg<=cmd_arg2_i;arg3_reg<=cmd_arg3_i;
                     index_reg<=0;status_reg<=0;read_peer_reg<=0;
+                    below_bound<=0; below_minus_one<=0; equal_minus_one<=1;
+                    equals_one<=1; below_two<=1;
                     distance_borrow<=0;distance_le_positive<=1;distance_ge_negative<=1;too_close<=0;
                     if(cmd_op_i==8'h30) begin
                         if(cmd_arg0_i>4064 || cmd_arg1_i!=32 || cmd_arg2_i>1 || cmd_arg3_i!=0) begin
@@ -212,7 +220,18 @@ module keygen_rsa_services (
                         distance_ge_negative<=ge_negative;
                         if(index_reg==31) too_close<=distance_word[32] ? ge_negative : le_positive;
                     end else if(read_peer_reg) peer_reg[index_reg*32 +: 32]<=mem_read_data_i;
-                    else value_reg[index_reg*32 +: 32]<=mem_read_data_i;
+                    else begin
+                        value_reg[index_reg*32 +: 32]<=mem_read_data_i;
+                        // Least-significant limb first. A differing higher
+                        // limb supersedes every previous comparison.
+                        if(mem_read_data_i!=bound_word) below_bound<=mem_read_data_i<bound_word;
+                        if(mem_read_data_i!=minus_one_word) begin
+                            below_minus_one<=mem_read_data_i<minus_one_word;
+                            equal_minus_one<=0;
+                        end
+                        if(mem_read_data_i!=(index_reg==0 ? 32'd1 : 32'd0)) equals_one<=0;
+                        if(index_reg==0 ? mem_read_data_i>=2 : mem_read_data_i!=0) below_two<=0;
+                    end
                     if(index_reg==31) begin
                         index_reg<=0;
                         if(op_reg==8'h34 && read_peer_reg) begin
@@ -225,20 +244,21 @@ module keygen_rsa_services (
                 CHECK: begin
                     state_reg<=RESPONSE;
                     if(op_reg==8'h31) begin
-                        if(value_reg<LOWER_BOUND || !value_reg[0]) status_reg<=8'h10;
+                        if(below_bound || !value_reg[0]) status_reg<=8'h10;
                         else if(arg3_reg[0] && too_close) status_reg<=8'h11;
                         else begin
                             // Accepted candidates are odd. Clearing bit zero gives n-1.
                             minus_one_reg<={value_reg[1023:1],1'b0};
+                            have_minus_one<=1;
                             twos_reg<=0;square_remaining_reg<=0;
                             divisor_reg<=18'd65537;remainder_reg<=0;bit_index_reg<=1023;
                             exponent_filter_reg<=1;prime_index_reg<=0;state_reg<=MOD_BITS;
                         end
                     end else if(op_reg==8'h32) begin
-                        if(value_reg<2 || (minus_one_reg!=0 && value_reg>=minus_one_reg)) status_reg<=8'h10;
+                        if(below_two || (have_minus_one && !below_minus_one)) status_reg<=8'h10;
                     end else if(op_reg==8'h33) begin
-                        if(value_reg==minus_one_reg || (arg0_reg[0] && value_reg==1)) status_reg<=0;
-                        else if(!arg0_reg[0] && value_reg==1) status_reg<=8'h11;
+                        if(equal_minus_one || (arg0_reg[0] && equals_one)) status_reg<=0;
+                        else if(!arg0_reg[0] && equals_one) status_reg<=8'h11;
                         else if(arg0_reg[0]) begin
                             square_remaining_reg<=twos_reg-1'b1;
                             status_reg<=(twos_reg<=1) ? 8'h11 : 8'h10;
