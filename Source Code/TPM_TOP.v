@@ -1,3 +1,9 @@
+// File: TPM_TOP.v
+// Purpose: Connect TPM I/O, management, and execution subsystems.
+// Original author: Ian Sizemore
+// Contributors: Aaron Grossman.
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // tpm_top.v
 // modules:
 //	tpm_top
