@@ -114,26 +114,31 @@ module	tpm_io #(parameter SCOPED_COMMANDS = 0,
         else if (c_cmdSend) command_locality_o <= locality_o;
     end
 
-    // PCR replies can reach 300 bytes. Advertise dataAvail only after the
-    // complete reply is in FIFO RAM, not at the earlier execution-done pulse.
-    // Acknowledge execution independently so waiting for FIFO completion cannot
-    // deadlock the CRB. Keep the legacy status/ack timing for other commands.
-    reg pcr_status_active, pcr_response_loaded;
+    // Publish dataAvail for scoped PCR and AES replies once the complete
+    // response is in the FIFO. Acknowledge execution independently so the
+    // CRB can start copying the reply while SPI status waits.
+    reg pcr_status_active, aes_status_active, response_loaded;
+    wire wait_for_response_copy = pcr_status_active || aes_status_active;
     always @(posedge clock50_i or negedge reset_n_i) begin
         if (!reset_n_i) begin
             pcr_status_active <= 0;
-            pcr_response_loaded <= 0;
+            aes_status_active <= 0;
+            response_loaded <= 0;
         end else if (c_cmdSend) begin
             pcr_status_active <= 0;
-            pcr_response_loaded <= 0;
+            aes_status_active <= 0;
+            response_loaded <= 0;
         end else begin
-            if (execStart_o)
+            if (execStart_o) begin
                 pcr_status_active <= SCOPED_COMMANDS &&
                     (commandCode_o == 32'h17e || commandCode_o == 32'h17a || commandCode_o == 32'h182);
+                aes_status_active <= SCOPED_COMMANDS && ENABLE_ENCRYPTDECRYPT2 &&
+                    commandCode_o == 32'h193;
+            end
             // Status updates pause during register reads. Hold completion so
             // polling cannot miss the one-cycle reply-transfer done pulse.
-            if (pcr_response_loaded && c_execAck) pcr_response_loaded <= 0;
-            if (pcr_status_active && c_rspDone) pcr_response_loaded <= 1;
+            if (response_loaded && c_execAck) response_loaded <= 0;
+            if (wait_for_response_copy && c_rspDone) response_loaded <= 1;
         end
     end
 	tpm_reg_space fifo_register_space
@@ -149,7 +154,7 @@ module	tpm_io #(parameter SCOPED_COMMANDS = 0,
 		.c_cmdDone_i(c_cmdDone), .c_rspDone_i(c_rspDone),
 		.c_cmdInAddr_i(c_cmdAddr), .c_rspInAddr_i(c_rspAddr),
 		.c_cmdByteOut_o(c_cmdByte), .c_rspByteIn_i(c_rspByte),
-		.e_execDone_i(pcr_status_active ? pcr_response_loaded : c_execDone),
+		.e_execDone_i(wait_for_response_copy ? response_loaded : c_execDone),
 		.c_execDone_i(c_execDone), .c_execAck_o(c_execAck)
 	);
 	
@@ -168,7 +173,7 @@ module	tpm_io #(parameter SCOPED_COMMANDS = 0,
 		.cmdByteIn_i(c_cmdByte), .rspByteOut_o(c_rspByte),
 		.execDone_o(c_execDone), .execStart_o(execStart_o),
 		.cmdOutAddr_o(c_cmdAddr), .rspOutAddr_o(c_rspAddr),
-		.execAck_i(pcr_status_active ? c_execDone : c_execAck), .rspReady_i(responseReady_i),
+		.execAck_i(wait_for_response_copy ? c_execDone : c_execAck), .rspReady_i(responseReady_i),
 		.commandCode_o(commandCode_o), .responseCode_i(responseCode_i),
 		.commandParam_o(commandParam_o), .commandTag_o(commandTag_o),
 		.handle0_o(handle0_o), .handle1_o(handle1_o), .handle2_o(handle2_o),

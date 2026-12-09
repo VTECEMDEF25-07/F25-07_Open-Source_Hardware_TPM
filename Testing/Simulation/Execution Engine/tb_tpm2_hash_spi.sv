@@ -48,14 +48,14 @@ generate if(ENABLE_GENERATED_AES_TEST) begin : generated_slot_fixture
   task automatic check_complete;
     wait(!dut.aes_command_enabled.aes_command.busy_o && !dut.ee.aes_slot_reserved_o);
     if(!dut.ee.keygen_slot_valid_o) $fatal(1,"SPI consumption destroyed generated key");
-    for(integer j=0;j<40;j++) if(dut.aes_command_enabled.aes_command.payload[j]!==0)
+    for(integer j=0;j<1024;j++) if(dut.aes_command_enabled.aes_command.payload[j]!==0)
       $fatal(1,"SPI response copy did not release/erase owned scratch");
-    $display("TPM2_GENERATED_AES_SPI_PASS commands=5 external_key_requests=0 scratch=40");
+    $display("TPM2_GENERATED_AES_SPI_PASS commands=7 external_key_requests=0 scratch=1024");
   endtask
 end else begin : generated_slot_fixture
   task automatic check_complete; begin end endtask
 end endgenerate
-reg [7:0] packet[0:89], response[0:89];
+reg [7:0] packet[0:1073], response[0:1062];
 reg passed=0;
 integer engine_hash_starts=0, engine_hash_replies=0;
 always @(posedge clk) if (rst) begin
@@ -99,10 +99,10 @@ integer i;
 begin
  write_one(16'h0018,8'h20);
  i=0;
- do begin transfer(1,16'h0018,1); i=i+1; end while((response[0]===8'hff || !response[0][4]) && i<100);
+ do begin transfer(1,16'h0018,1); i=i+1; end while((response[0]===8'hff || !response[0][4]) && i<300);
  if(response[0]===8'hff || !response[0][4]) $fatal(1,"No dataAvail sts=%h code=%h size=%h op=%h",response[0],dut.commandCode,dut.commandSize,dut.op_state);
- transfer(1,16'h0024,count > 64 ? 64 : count);
- if (count > 64) transfer(1,16'h0024,count-64,64);
+ for(integer offset=0;offset<count;offset=offset+64)
+   transfer(1,16'h0024,count-offset>64 ? 64 : count-offset,offset);
 end endtask
 localparam [255:0] ABC=256'hba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad;
 localparam [319:0] PLAINTEXT = 320'h000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2021222324252627;
@@ -141,6 +141,79 @@ task automatic aes_packet(input bit decrypt,input [31:0] handle,
              {response[6],response[7],response[8],response[9]});
   end
 endtask
+// OpenSSL AES-256-CFB oracle for the 1024 bytes 00..ff repeated four times.
+localparam [8191:0] FULL_CIPHERTEXT = {
+    256'he9c2ed89b63155e1f87d96dd3aeaa6815992bae8ff869e17a1af95bd78d810ce,
+    256'hf497f7aca9d80b4fd8b4625a25695d61951eaf6533654d7c9e0d5e17d25fafb6,
+    256'h71a58cc881d0f208ce2c779e8c6385de8342ac3b050b44517a0eaac377f97859,
+    256'ha3b426e8d5cb90bd036249dccdcc61bb5564ac6816545e48885f11bf5d506bb4,
+    256'ha6340a968a493f9b214eac46f4b73683f47e31d98b6c234f0fa0234c0db48423,
+    256'h8c13f75661782cf30cdf3631f01918d405897878718a6b88e2b27271b45b228e,
+    256'hf390fc1faf886ad51835ad1f21c8340e75de4973601cb4d78d21c99cb072106e,
+    256'hcc97d84efdb8208e098ecd2f698b38fa469f572b0d2d183e847948c94045588b,
+    256'h921a7b70a31ba1c602d13c4e128cfe4fb00854c8756bb9d77e250a00b2d9ccbc,
+    256'hc78300cbc24defe9826858a70506f11ce8968266645516cf129e524bb9036f31,
+    256'h7328ee95b11d0d8b687b10e7ac32a33ee84664a15b7c8ed58a86529b638a2f47,
+    256'hf36b1b7e2ac3a0041bb0f65f14886d33ce40512d6557051f9158ded9361a11f7,
+    256'hff468377631c2c964a72f888136d9c411b79857f87d7f6252c210ef14ec3cd14,
+    256'hca90516a4e5a4270b71a0297c464960b02a1fcf4663951d1a1cb7f8ac5ed7420,
+    256'hdf3e33f8119a2abb2f8125910bc41996565495ee50cfb63e56bc7adb4f06b315,
+    256'hcc0a004517827f05e172b02f19c2560b92d9ebcd6d33beec569b5073f3227015,
+    256'hc14af9d506a36b95b3cac3593c886a887c5e88b8d71e1a2083a9af39dafd988c,
+    256'h4a27b269b5c0cc37dce6fbe60aabf618cfe8c2f3ee63bb4eb3825f122e9550ad,
+    256'h167a995504c7176971da585d71e4b2ee7541dd54a473e9660a6f3a5d721468bf,
+    256'hef94f04718c196927e722233d8686d3dafa47b6330af30087b959f6dc42074a0,
+    256'h3a105711538ab20bf1a73796950e57717d9afa10868834464cb4d90911c275c9,
+    256'h016ba3a02596c9fafde6a119ab66955b9bfe41510c5f9816bf3f28db6f704d53,
+    256'h50f76a868b0eae4b986442590b08fde78eee37527140dbe0ad1f8f3e0ecdfdd9,
+    256'h74458db81253b41ecfc52ed0a83e1faf2b535f4d2611e99ca2ef889fae1dba96,
+    256'h99e1742ba9c190ecacdffa0968cb9ea85e5a8b72912a415b429a1eaa39671756,
+    256'hd2fea78493162fdba28fe5993a03de2fb83aaedc1a8bb232f5d58624ea7fea69,
+    256'he37b206833d5f2ce9756bf0d6058e2ff96fa31d6e8d29cfabc7a3f5464db476a,
+    256'h21ea643aba7f7d7acc2a0db084afeb347a54a1f8c19d48825e7d5453cd75136c,
+    256'hb308efb11c884b23284a7f04f7843b47a2543b6c359ae236697488f41b8a8ed6,
+    256'hb04f234e0551a851ce1b7cc5b4a36824c7fef89759d5c7d29d2150133543578b,
+    256'h0f561d3654eacc66f36e259e1d3c8734814966e8cbfa3d3926f54af5d4586129,
+    256'h11d0ba751c51b356b42ad199b664d04814c7abddbec033dd3b1d847e8349d373
+};
+
+task automatic aes_full_packet(input bit decrypt);
+  reg [231:0] prefix;
+  reg [167:0] trailer;
+  reg [127:0] expected_header;
+  reg [183:0] expected_tail;
+  reg [7:0] expected_byte;
+  begin
+    write_one(16'h0018,8'h40);
+    write_one(16'h0018,8'h40);
+    prefix = {16'h8002,32'd1074,32'h193,32'h80000000,32'd9,32'h40000009,
+              16'd0,8'd0,16'd0,16'd1024};
+    trailer = {7'd0,decrypt,16'h0043,16'd16,IV};
+    for(integer i=0;i<29;i++) packet[i]=prefix[231-i*8 -:8];
+    for(integer i=0;i<1024;i++) packet[29+i]=decrypt ? FULL_CIPHERTEXT[8191-i*8 -:8] : i[7:0];
+    for(integer i=0;i<21;i++) packet[1053+i]=trailer[167-i*8 -:8];
+    for(integer offset=0;offset<1074;offset=offset+64)
+      transfer(0,16'h0024,1074-offset>64 ? 64 : 1074-offset,offset);
+
+    // Read the FIFO immediately after SPI status advertises dataAvail.
+    finish_cmd(1063);
+    expected_header={16'h8002,32'd1063,32'd0,32'd1044,16'd1024};
+    expected_tail={16'd16,FULL_CIPHERTEXT[127:0],40'h0000010000};
+    for(integer i=0;i<16;i++)
+      if(response[i]!==expected_header[127-i*8 -:8])
+        $fatal(1,"Full AES SPI header byte %0d got %h",i,response[i]);
+    for(integer i=0;i<1024;i++) begin
+      expected_byte=decrypt ? i[7:0] : FULL_CIPHERTEXT[8191-i*8 -:8];
+      if(response[16+i]!==expected_byte)
+        $fatal(1,"Full AES SPI payload byte %0d got %h",i,response[16+i]);
+    end
+    for(integer i=0;i<23;i++)
+      if(response[1040+i]!==expected_tail[183-i*8 -:8])
+        $fatal(1,"Full AES SPI trailer byte %0d got %h",i,response[1040+i]);
+    $display("TPM2_AES_FULL_SPI_PASS decrypt=%0d bytes=1024",decrypt);
+  end
+endtask
+
 initial begin
  #3; rst=1; #7; rst=0; #200; rst=1; #1000;
  write_one(16'h0000,8'h02); transfer(1,16'h0000,1);
@@ -174,6 +247,10 @@ initial begin
    end
    aes_packet(0,32'h80000000,PLAINTEXT,0,0);
    aes_packet(1,32'h80000000,CIPHERTEXT,0,0);
+   if(ENABLE_GENERATED_AES_TEST) begin
+     aes_full_packet(0);
+     aes_full_packet(1);
+   end
    aes_packet(0,32'h80000001,PLAINTEXT,0,32'h18b);
    allow_use=0;
    aes_packet(0,32'h80000000,PLAINTEXT,0,32'h9a2);
