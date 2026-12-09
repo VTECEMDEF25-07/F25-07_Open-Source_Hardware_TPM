@@ -1,3 +1,8 @@
+# File: simulate_resources.ps1
+# Purpose: Provides simulate resources support for the key-generation implementation and verification.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Filename: simulate_resources.ps1
 # Authors: Aaron Grossman; Project contributors; see Git history.
 # Date: 2026-10-13
