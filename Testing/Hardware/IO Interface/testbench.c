@@ -1,3 +1,8 @@
+// File: testbench.c
+// Purpose: Run host-side TPM I/O and integration test commands.
+// Original author: Ian Sizemore
+// AI assistance: Codex standardized this header; no implementation change.
+
 // testbench.c
 //
 // functions:
