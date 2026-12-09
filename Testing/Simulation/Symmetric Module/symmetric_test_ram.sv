@@ -1,3 +1,8 @@
+// File: symmetric_test_ram.sv
+// Purpose: Implement symmetric test ram for the Symmetric Module subsystem.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 // Simulation-only byte RAM: one outstanding transaction, acknowledged writes,
 // deterministic variable latency/backpressure and an injectable failed response.
 `timescale 1ns/1ps

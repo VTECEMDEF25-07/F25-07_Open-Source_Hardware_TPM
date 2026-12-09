@@ -1,3 +1,8 @@
+# File: run_kdfa_control.do
+# Purpose: Run run kdfa control support for Symmetric Module.
+# Original author: Makeda Solomon (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 # Practice tests use a fake HMAC, so passing does not validate cryptography.
 # Run from any directory; every run gets a fresh library and transcript.
 # In the GUI, leave the simulation and waveforms open after the tests finish.

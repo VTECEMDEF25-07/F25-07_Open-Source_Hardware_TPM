@@ -1,3 +1,8 @@
+# File: synthesize_symmetric_ram.tcl
+# Purpose: Configure synthesize symmetric ram for the FPGA build and validation flow.
+# Original author: Aaron Grossman (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 # Standalone analysis/synthesis only; no pinout, fitter, timing or bitstream claim.
 # Usage: quartus_sh -t synthesize_symmetric_ram.tcl <scratch-directory> ?capacity? ?address-width?
 load_package flow
