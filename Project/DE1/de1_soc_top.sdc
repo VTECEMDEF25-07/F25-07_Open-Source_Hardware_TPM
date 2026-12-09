@@ -1,3 +1,8 @@
+# File: de1_soc_top.sdc
+# Purpose: Defines board clocks and timing constraints, with remaining limitations documented.
+# Original author: Aaron Grossman
+# AI assistance: Codex standardized this header; no implementation change.
+
 # Filename: de1_soc_top.sdc
 # Author: Aaron Grossman
 # Date: 2026-10-14

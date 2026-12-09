@@ -1,3 +1,9 @@
+// File: de1_soc_top.v
+// Purpose: Connect the TPM to the DE1-SoC clock, reset, and SPI pins.
+// Original author: Ian Sizemore
+// Contributors: Aaron Grossman.
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // test0_top.v
 // modules:
 //	test0_top
