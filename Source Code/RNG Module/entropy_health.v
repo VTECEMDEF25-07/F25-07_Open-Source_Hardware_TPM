@@ -1,3 +1,8 @@
+// File: entropy_health.v
+// Purpose: Monitor raw-bit repetition and proportion thresholds for runtime faults.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Continuous raw-bit sanity tests; Codex assisted implementation.
 // Engineering thresholds, NOT SP800-90B-qualified entropy estimates.
 // Physical entropy on the integrated image remains unverified and requires

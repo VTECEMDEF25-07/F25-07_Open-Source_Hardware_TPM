@@ -1,3 +1,8 @@
+// File: rng_word_service.v
+// Purpose: Arbitrate exclusive random-word reservations between consumers.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Exclusive operation reservations over the existing persistent Hash_DRBG.
 // Codex assisted implementation. No reseed/entropy-strength claim is added.
 module rng_word_service #(parameter integer WAIT_LIMIT=1000000)(

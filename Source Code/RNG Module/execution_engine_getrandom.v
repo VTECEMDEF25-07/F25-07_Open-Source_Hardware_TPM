@@ -1,3 +1,8 @@
+// File: execution_engine_getrandom.v
+// Purpose: Adapt GetRandom packets to the shared random-word service.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Phase One packet/stream adapter. Codex assisted implementation.
 // Sticky health status comes from the real source monitor in the containing
 // image; deterministic tests do not establish physical entropy adequacy.

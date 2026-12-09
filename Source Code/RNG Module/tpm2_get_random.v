@@ -1,3 +1,8 @@
+// File: tpm2_get_random.v
+// Purpose: Parse GetRandom commands and serialize random-byte responses.
+// Original author: Jungyeon Won
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // ===========================================================================
 // tpm2_get_random.v
 //

@@ -1,3 +1,8 @@
+// File: phase_one_rng.v
+// Purpose: Connect entropy health monitoring and gated random-output delivery.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // RNG owns raw-source health, sticky failure and output suppression.
 // Physical entropy on the integrated image is unverified and needs later
 // measurement. Simulated fault detection does not establish entropy adequacy.

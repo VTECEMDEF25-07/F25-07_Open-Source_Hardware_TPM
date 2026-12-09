@@ -1,3 +1,8 @@
+// File: entropy_source.v
+// Purpose: Collect ring-oscillator noise into raw entropy blocks.
+// Original author: Jungyeon Won
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // ===========================================================================
 // entropy_source.v
 //
