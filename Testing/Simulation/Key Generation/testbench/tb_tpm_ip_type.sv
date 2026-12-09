@@ -1,3 +1,8 @@
+// File: tb_tpm_ip_type.sv
+// Purpose: Check TPM-level backend propagation and inactive placeholder admission.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: tb_tpm_ip_type.sv
 // Authors: Aaron Grossman; Project contributors; see Git history.
 // Date: 2026-11-08

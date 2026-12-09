@@ -1,3 +1,8 @@
+// File: tb_keygen_rsa_services.sv
+// Purpose: Checks keygen rsa services behavior and reports failures.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: tb_keygen_rsa_services.sv
 // Modules: tb_keygen_rsa_services
 // Authors: Aaron Grossman; Project contributors; see Git history.
