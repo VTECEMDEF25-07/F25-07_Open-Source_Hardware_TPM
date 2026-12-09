@@ -319,7 +319,11 @@ def main():
     parser.add_argument("--hz", choices=SPI_RATES, type=int, default=100_000)
     parser.add_argument("--sof", type=Path, help="Path to the already-programmed volatile image for the record")
     parser.add_argument("--output", type=Path, help="New JSON evidence file")
-    parser.add_argument("--aes-kat", action="store_true", help="Run only the AES-256 SPI fixture KAT")
+    aes_modes = parser.add_mutually_exclusive_group()
+    aes_modes.add_argument("--aes-kat", action="store_true", help="Run only the AES-256 SPI fixture KAT")
+    aes_modes.add_argument("--live-aes", action="store_true", help="Test JTAG live AES generation after SPI Startup")
+    aes_modes.add_argument("--live-rsa", action="store_true", help="Test fresh RSA2048 generation and public/private round trip after Startup")
+    parser.add_argument("--idle-seconds", type=float, default=0, help="Wait after Startup before testing live key generation")
     parser.add_argument("--quartus-bin", type=Path, default=Path("C:/altera_pro/26.1/quartus/bin64"))
     args = parser.parse_args()
     driver = D2xx()
@@ -329,8 +333,16 @@ def main():
     if not args.sof or args.sof.suffix.lower() != ".sof" or not args.output:
         parser.error("Acceptance requires --sof and --output")
     quartus_stp = args.quartus_bin / "quartus_stp.exe"
-    if args.aes_kat and not quartus_stp.is_file():
+    live_mode = "live-rsa" if args.live_rsa else "live-aes" if args.live_aes else None
+    if not 0 <= args.idle_seconds <= 240 or (args.idle_seconds and not live_mode):
+        parser.error("--idle-seconds must be between 0 and 240 and requires a live key generation mode")
+    if (args.aes_kat or live_mode) and not quartus_stp.is_file():
         parser.error(f"Quartus executable not found: {quartus_stp}")
+    suite = "startup-hash-pcr-getrandom"
+    if args.aes_kat:
+        suite = "aes-256-cfb128-kat"
+    if live_mode:
+        suite = live_mode + "-generation"
 
     with args.sof.open("rb") as image:
         sof_sha256 = file_digest(image, "sha256").hexdigest()
@@ -340,7 +352,7 @@ def main():
         "spi_mode": 0,
         "spi_hz": args.hz,
         "expected_sof_sha256": sof_sha256,
-        "suite": "aes-256-cfb128-kat" if args.aes_kat else "startup-hash-pcr-getrandom",
+        "suite": suite,
         "checks": {},
     }
     with args.output.open("x", encoding="utf-8") as report:
@@ -357,6 +369,11 @@ def main():
                 tpm = Tpm(spi)
                 if args.aes_kat:
                     aes_acceptance(tpm, evidence["checks"], quartus_stp)
+                elif live_mode:
+                    startup(tpm, evidence["checks"])
+                    evidence["idle_seconds_after_startup"] = args.idle_seconds
+                    time.sleep(args.idle_seconds)
+                    aes_fixture_control(quartus_stp, live_mode, "DE25_PHASE_TWO_PASS " + live_mode, evidence["checks"])
                 else:
                     acceptance(tpm, evidence["checks"])
         except (OSError, RuntimeError) as error:
