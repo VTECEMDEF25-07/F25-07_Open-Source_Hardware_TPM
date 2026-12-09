@@ -12,6 +12,8 @@ always #5 clk100=~clk100;
 TPM_TOP #(.ENABLE_GETRANDOM(ENABLE_RANDOM_TEST), .ENABLE_PCR_EXTEND(ENABLE_EXTEND_TEST),
  .PCR_EXTEND_EMPTY_AUTH_MASK(24'h0000ff), .PCR_EXTEND_LOCALITY_MASK(5'b00001)) dut(.CLOCK_50(clk),.RESET_n(rst),
 .SPI_CLOCK(sck),.SPI_CS_n(cs),.SPI_RST_n(rst),.SPI_MOSI(mosi),.SPI_MISO(miso),.SPI_PIRQ_n(irq));
+// Use a smaller test interval to exercise the source handshake over SPI.
+defparam dut.rng.RESEED_INTERVAL=48'd1;
 reg [7:0] packet[0:511], response[0:511];
 reg passed=0;
 integer engine_hash_starts=0, engine_hash_replies=0;
@@ -80,8 +82,6 @@ wire [31:0] health_repetition, health_samples;
 wire entropy_acquiring;
 integer acquisitions=0;
 generate if(ENABLE_RANDOM_TEST) begin
- // Use a smaller test interval to exercise the source handshake over SPI.
- defparam dut.rng.RESEED_INTERVAL=48'd1;
  assign health_repetition=dut.rng.enabled.health.repetition;
  assign health_samples=dut.rng.enabled.health.samples;
  assign entropy_acquiring=dut.rng.enabled.acquire_entropy;
