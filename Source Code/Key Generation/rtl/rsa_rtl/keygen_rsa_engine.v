@@ -1,3 +1,8 @@
+// File: keygen_rsa_engine.v
+// Purpose: Connects the dedicated RSA controller to candidate services and shared arithmetic.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: keygen_rsa_engine.v
 // Modules: keygen_rsa_engine
 // Authors: Aaron Grossman; Project contributors; see Git history.
