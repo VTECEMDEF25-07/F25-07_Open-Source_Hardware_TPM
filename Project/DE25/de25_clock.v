@@ -1,3 +1,8 @@
+// File: de25_clock.v
+// Purpose: Generates the related 50 MHz and 100 MHz DE25 TPM clocks through the vendor PLL macro.
+// Original author: Aaron Grossman
+// AI assistance: Codex standardized this header; no implementation change.
+
 // Filename: de25_clock.v
 // Modules: de25_clock
 // Author: Aaron Grossman

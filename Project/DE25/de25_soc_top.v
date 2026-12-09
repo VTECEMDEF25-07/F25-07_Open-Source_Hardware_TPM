@@ -1,3 +1,8 @@
+// File: de25_soc_top.v
+// Purpose: Connect the TPM to DE25 pins, clocks, reset, and independent cooling.
+// Original author: Aaron Grossman
+// AI assistance: Codex standardized this header; no implementation change.
+
 // Filename: de25_soc_top.v
 // Modules: de25_soc_top
 // Author: Aaron Grossman
