@@ -2486,15 +2486,24 @@ module execution_engine_aes_packet (
         .response_length_o(job_length), .response_iv_o(job_iv)
     );
 
+    // Phase 3 session control must supply validated session attributes, secrets
+    // and nonces before enabling session parameter protection. This packet worker
+    // currently implements the scoped AES operation with session protection off;
+    // zero session inputs below deliberately cannot initiate session processing.
     symm_top #(.RAM_ADDR_WIDTH(10), .ENABLE_SESSION_PARAMETER(0),
         .MAX_SECRET_BYTES(32), .MAX_NONCE_BYTES(32)) aes (
         .clock_i(clock_i), .reset_n_i(reset_n_i), .start_i(aes_start),
+        // Fixed EncryptDecrypt2 opcode; key_valid marks the resolved job key,
+        // not a completed TPM authorization check. Phase 3 policy owns that check.
         .command_code_i(16'h0193), .key_valid_i(1'b1), .session_protect_i(1'b0),
         .session_valid_i(1'b0), .session_decrypt_i(1'b0), .session_encrypt_i(1'b0),
         .session_use_xor_i(1'b0), .mode_i(aes_mode),
         .session_value_i(256'd0), .session_value_bytes_i(16'd0),
         .nonce_newer_i(256'd0), .nonce_older_i(256'd0),
         .nonce_newer_bytes_i(16'd0), .nonce_older_bytes_i(16'd0),
+        // No KDFa/HMAC service is connected while session parameters are disabled.
+        // Phase 3 must connect these streams and digest handshakes to the shared
+        // hash service; ready/valid remain low to prevent a fictitious completion.
         .hmac_start_o(), .hmac_key_data_o(), .hmac_message_data_o(),
         .hmac_key_valid_o(), .hmac_key_end_o(), .hmac_key_ready_i(1'b0),
         .hmac_message_valid_o(), .hmac_message_end_o(), .hmac_message_ready_i(1'b0),
@@ -2509,6 +2518,8 @@ module execution_engine_aes_packet (
         .ram_req_write_o(ram_req_write), .ram_req_addr_o(ram_addr),
         .ram_req_data_o(ram_write_data), .ram_rsp_valid_i(ram_rsp_valid),
         .ram_rsp_ready_o(ram_rsp_ready), .ram_rsp_data_i(ram_read_data),
+        // Local packet RAM has no error response; zero is intentional. A future
+        // memory-service replacement must drive its actual access-error status.
         .ram_rsp_error_i(1'b0)
     );
 endmodule
