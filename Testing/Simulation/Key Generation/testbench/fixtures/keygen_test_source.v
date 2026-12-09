@@ -1,3 +1,8 @@
+// File: keygen_test_source.v
+// Purpose: Produces deterministic generation words for test keys; it is not a production entropy source.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: keygen_test_source.v
 // Modules: keygen_test_source
 // Authors: Aaron Grossman; Project contributors; see Git history.
