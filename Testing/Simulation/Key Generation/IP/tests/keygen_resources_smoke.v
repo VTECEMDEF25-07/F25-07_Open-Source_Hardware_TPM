@@ -1,3 +1,8 @@
+// File: keygen_resources_smoke.v
+// Purpose: Provides keygen resources smoke support for the key-generation implementation and verification.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: keygen_resources_smoke.v
 // Modules: keygen_resources_smoke
 // Authors: Aaron Grossman; Project contributors; see Git history.

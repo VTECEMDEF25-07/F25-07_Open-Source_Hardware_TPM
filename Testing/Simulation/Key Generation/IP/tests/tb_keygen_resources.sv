@@ -1,3 +1,8 @@
+// File: tb_keygen_resources.sv
+// Purpose: Checks keygen resources behavior and reports failures.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: tb_keygen_resources.sv
 // Modules: tb_keygen_resources
 // Authors: Aaron Grossman; Project contributors; see Git history.
