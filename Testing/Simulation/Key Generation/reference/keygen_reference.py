@@ -1,3 +1,8 @@
+# File: keygen_reference.py
+# Purpose: Executable RSA-2048 procedure oracle. Predictable fixtures only, never production RNG.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Filename: keygen_reference.py
 # Authors: Aaron Grossman; Project contributors; see Git history.
 # Date: 2026-10-13

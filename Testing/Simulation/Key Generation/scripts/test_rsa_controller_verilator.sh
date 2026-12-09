@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# File: test_rsa_controller_verilator.sh
+# Purpose: Checks rsa controller verilator behavior and reports failures.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Filename: test_rsa_controller_verilator.sh
 # Authors: Aaron Grossman; Project contributors; see Git history.
 # Date: 2026-10-13

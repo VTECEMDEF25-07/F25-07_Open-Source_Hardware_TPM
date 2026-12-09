@@ -1,3 +1,8 @@
+# File: key_checker.py
+# Purpose: Independent mathematical checker; does not import the generation procedure.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Filename: key_checker.py
 # Authors: Aaron Grossman; Project contributors; see Git history.
 # Date: 2026-10-13

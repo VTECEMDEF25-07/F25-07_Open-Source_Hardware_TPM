@@ -1,3 +1,8 @@
+# File: run_symmetric_ram.do
+# Purpose: Run run symmetric ram support for Symmetric Module.
+# Original author: Aaron Grossman (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 # Source files compile separately in Verilog-2001 compatibility mode.
 if {[batch_mode]} {onerror {quit -force -code 1}} else {onerror {abort}}
 onbreak {resume}

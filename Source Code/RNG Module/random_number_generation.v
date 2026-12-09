@@ -1,3 +1,8 @@
+// File: random_number_generation.v
+// Purpose: Implement Hash_DRBG control using an external SHA-256 service.
+// Original author: Jungyeon Won
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // ===========================================================================
 // random_number_generation.v
 //

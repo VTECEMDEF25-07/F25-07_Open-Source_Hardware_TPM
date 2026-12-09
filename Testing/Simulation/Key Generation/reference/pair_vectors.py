@@ -1,3 +1,8 @@
+# File: pair_vectors.py
+# Purpose: Independent arithmetic vectors for pair-check RTL; output contains public test material.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Filename: pair_vectors.py
 # Authors: Aaron Grossman; Project contributors; see Git history.
 # Date: 2026-10-13

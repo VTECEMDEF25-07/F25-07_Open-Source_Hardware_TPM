@@ -1,3 +1,8 @@
+// File: hash_arbiter.v
+// Purpose: Arbitrate access to the shared SHA-256 engine.
+// Original author: Kyra Warncke
+// AI assistance: Codex standardized this header; no implementation change.
+
 // hash_arbiter.v
 // modules:
 //	hash_arbiter

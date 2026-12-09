@@ -1,3 +1,11 @@
+// File: aes_key_mem.v
+// Purpose: Implement aes key mem for the AES subsystem.
+// Original author: Joachim Strombergson
+// Contributors: Makeda Solomon (repository contribution).
+// Origin: Secworks AES core.
+// Copyright and license: Original notice retained below.
+// AI assistance: Codex standardized this header; no implementation change.
+
 //======================================================================
 //
 // aes_key_mem.v

@@ -1,3 +1,8 @@
+// File: tb_keygen_fan_bus.sv
+// Purpose: Exercise keygen fan bus behavior in simulation.
+// Original author: Aaron Grossman
+// AI assistance: Codex standardized this header; no implementation change.
+
 // Author: Aaron Grossman
 // Serial I2C normal-operation test for the unmodified Terasic example.
 `timescale 1ns/1ps

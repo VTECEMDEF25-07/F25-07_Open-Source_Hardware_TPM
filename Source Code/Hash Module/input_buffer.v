@@ -1,3 +1,8 @@
+// File: input_buffer.v
+// Purpose: Collect input bytes into SHA-256 message blocks.
+// Original author: Kyra Warncke (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 // SHA-256 Input Buffer Module
 // Takes an 8-bit input, appends to 512-bit message block
 // Prepares message for padding

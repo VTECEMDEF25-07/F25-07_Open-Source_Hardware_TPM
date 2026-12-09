@@ -1,3 +1,8 @@
+// File: aes.v
+// Purpose: Adapt the project AES interface to the Secworks AES core.
+// Original author: Makeda Solomon (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 //////////////////////////////////////////
 // Filename: aes.v
 // Author

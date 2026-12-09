@@ -1,3 +1,8 @@
+// File: tb_keygen_rsa_controller.sv
+// Purpose: Checks keygen rsa controller behavior and reports failures.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: tb_keygen_rsa_controller.sv
 // Modules: tb_keygen_rsa_controller
 // Authors: Aaron Grossman; Project contributors; see Git history.

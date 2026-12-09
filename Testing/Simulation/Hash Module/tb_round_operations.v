@@ -1,3 +1,8 @@
+// File: tb_round_operations.v
+// Purpose: Exercise round operations behavior in simulation.
+// Original author: Kyra Warncke (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 // Testbench for SHA-256 Round Operations Module
 // The input is 'abc'
 

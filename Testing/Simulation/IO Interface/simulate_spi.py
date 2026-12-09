@@ -1,3 +1,8 @@
+# File: simulate_spi.py
+# Purpose: Run the isolated 50 MHz / mode-0 common serializer regression with Questa.
+# Original author: Aaron Grossman (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 """Run the isolated 50 MHz / mode-0 common serializer regression with Questa.
 
 Example: python "Testing/Simulation/IO Interface/simulate_spi.py" --build PATH --questa-bin PATH

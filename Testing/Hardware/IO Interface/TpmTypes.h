@@ -1,3 +1,8 @@
+// File: TpmTypes.h
+// Purpose: Define TPM types and constants for the host test program.
+// Original author: Ian Sizemore (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 // TpmTypes.h
 //
 // Date: 11/6/25

@@ -1,3 +1,8 @@
+// File: tb_message_schedule.v
+// Purpose: Exercise message schedule behavior in simulation.
+// Original author: Kyra Warncke (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 // Testbench for SHA-256 Message Schedule Module
 // The input is 'abc'
 

@@ -1,3 +1,8 @@
+// File: hmac_python_bridge.sv
+// Purpose: Bridge simulation HMAC requests to the Python reference service.
+// Original author: Codex, for Makeda Solomon (as disclosed in the original header)
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: hmac_python_bridge.sv
 // Author: Codex, for Makeda Solomon
 // Date: October 14, 2026

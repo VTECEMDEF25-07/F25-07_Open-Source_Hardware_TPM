@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# File: simulate_math_verilator.sh
+# Purpose: Provides simulate math verilator support for the key-generation implementation and verification.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Filename: simulate_math_verilator.sh
 # Authors: Aaron Grossman; Project contributors; see Git history.
 # Date: 2026-10-13

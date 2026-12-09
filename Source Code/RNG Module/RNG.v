@@ -1,3 +1,8 @@
+// File: RNG.v
+// Purpose: Connect entropy capture, Hash_DRBG, and GetRandom command handling.
+// Original author: Jungyeon Won
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // RNG.v
 //
 // Top-level module that connects:

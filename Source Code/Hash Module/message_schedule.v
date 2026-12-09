@@ -1,3 +1,8 @@
+// File: message_schedule.v
+// Purpose: Expand SHA-256 message blocks into round words.
+// Original author: Kyra Warncke (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 // SHA-256 Padding Module
 // Takes 512-bit input of full or padded block
 // Performs expansion to return 32-bit word outputs

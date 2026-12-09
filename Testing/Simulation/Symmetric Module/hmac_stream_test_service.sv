@@ -1,3 +1,8 @@
+// File: hmac_stream_test_service.sv
+// Purpose: Implement hmac stream test service for the Symmetric Module subsystem.
+// Original author: Makeda Solomon (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 // Simulation only. Exercises PR #39's HMAC byte contract with input stalls.
 // USE_PYTHON=1 hashes the bytes actually received using Python's hmac library.
 // USE_PYTHON=0 retains the original toy digest for the older control tests.

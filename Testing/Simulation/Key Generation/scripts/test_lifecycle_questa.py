@@ -1,3 +1,8 @@
+# File: test_lifecycle_questa.py
+# Purpose: Run the real lifecycle suite with both IP_TYPE values and reject invalid selection.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Filename: test_lifecycle_questa.py
 # Authors: Aaron Grossman; Project contributors; see Git history.
 # Date: 2026-11-08
@@ -7,6 +12,7 @@
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 import subprocess
 
@@ -20,14 +26,14 @@ source=(root/'../../../Source Code/Key Generation').resolve()
 build=a.build.resolve()
 build.mkdir(parents=True,exist_ok=True)
 shared=source.parent
-files=sorted((source/'IP').glob('*.v'))+sorted((source/'rtl').rglob('*.v'))
-files+=[shared/'TPM_TOP.v']
-for directory in ['IO Interface','Execution Engine','Management Module']:
-    files+=sorted((shared/directory).glob('*.v'))
+# Match the board source manifest so TPM-level dependencies stay complete.
+qsf=shared.parent/'Project/DE1/de1_soc_top.qsf'
+files=[(qsf.parent/name).resolve() for name in
+       re.findall(r'-name VERILOG_FILE "([^"]+)"',qsf.read_text())]
 bench=root/'testbench/tb_keygen_lifecycle.sv'
 tpm_bench=root/'testbench/tb_tpm_ip_type.sv'
 models=[a.altera_models/n for n in ['220model.v','altera_mf.v']]
-inputs=files+[bench,tpm_bench,shared/'IO Interface/tpm_types.vh',Path(__file__).resolve()]+models
+inputs=files+[qsf,bench,tpm_bench,shared/'IO Interface/tpm_types.vh',Path(__file__).resolve()]+models
 def hashes():return {str(f):hashlib.sha256(f.read_bytes()).hexdigest() for f in inputs}
 before=hashes()
 commands=[]
@@ -58,9 +64,9 @@ for ip_type in [0,1]:
     print('PASS lifecycle checks=28 IP_TYPE='+str(ip_type),flush=True)
 text=run('vsim',['-c','-L','vendor','work.tb_tpm_ip_type','-do',
                  'onerror {quit -code 1}; onbreak {quit -code 1}; run -all; quit -code 0'],
-         'tpm-placeholder.log')
+         'tpm-inactive.log')
 if 'PASS TPM_IP_TYPE backends=2 families=2 inactive_cycles=6000' not in text:
-    raise RuntimeError('Missing TPM placeholder acceptance: '+text[-2000:])
+    raise RuntimeError('Missing TPM inactive-lifecycle acceptance: '+text[-2000:])
 print('PASS TPM_IP_TYPE backends=2 families=2 inactive_cycles=6000',flush=True)
 for ip_type in [2,-1]:
     run('vsim',['-c','-L','vendor','-gIP_TYPE='+str(ip_type),'work.tb_keygen_lifecycle','-do','quit -code 0'],

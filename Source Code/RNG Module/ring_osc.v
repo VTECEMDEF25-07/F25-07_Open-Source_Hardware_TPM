@@ -1,3 +1,8 @@
+// File: ring_osc.v
+// Purpose: Provide a ring-oscillator noise source for entropy collection.
+// Original author: Jungyeon Won
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // ===========================================================================
 // ring_osc.v
 //

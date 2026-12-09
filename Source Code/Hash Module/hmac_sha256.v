@@ -1,3 +1,8 @@
+// File: hmac_sha256.v
+// Purpose: Compute HMAC-SHA256 through the shared SHA-256 engine.
+// Original author: Makeda Solomon
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: cfb_block.v
 // Author: Makeda Solomon; refactor assisted by Codex
 // Date: November 09, 2026

@@ -1,3 +1,8 @@
+// File: entropy_capture.v
+// Purpose: Stream raw entropy samples over UART for offline assessment.
+// Original author: Jungyeon Won
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // ===========================================================================
 // entropy_capture.v
 //

@@ -1,3 +1,8 @@
+// File: keygen_ram32_generic.v
+// Purpose: Implements portable synchronous scratch memory and the defined read/write contract.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: keygen_ram32_generic.v
 // Modules: keygen_ram32_generic
 // Authors: Aaron Grossman; Project contributors; see Git history.

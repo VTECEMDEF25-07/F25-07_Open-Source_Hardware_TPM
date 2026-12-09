@@ -1,3 +1,8 @@
+# File: fit_math.ps1
+# Purpose: Provides fit math support for the key-generation implementation and verification.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Filename: fit_math.ps1
 # Authors: Aaron Grossman; Project contributors; see Git history.
 # Date: 2026-10-13

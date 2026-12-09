@@ -1,3 +1,8 @@
+// File: uart.v
+// Purpose: Transmit and receive UART bytes with 8N1 framing.
+// Original author: Jungyeon Won
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // ===========================================================================
 // uart.v
 //

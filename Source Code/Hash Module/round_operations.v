@@ -1,3 +1,8 @@
+// File: round_operations.v
+// Purpose: Perform SHA-256 compression round operations.
+// Original author: Kyra Warncke (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 // SHA-256 Padding Module
 // Takes 512-bit input of full or padded block
 // Performs expansion to return 32-bit word outputs

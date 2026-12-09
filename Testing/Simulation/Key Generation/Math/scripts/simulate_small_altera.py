@@ -1,3 +1,8 @@
+# File: simulate_small_altera.py
+# Purpose: Genuine Altera small-domain math regression; coordinate the single Questa license.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Filename: simulate_small_altera.py
 # Authors: Aaron Grossman; Project contributors; see Git history.
 # Date: 2026-10-13

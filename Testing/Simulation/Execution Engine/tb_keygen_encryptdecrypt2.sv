@@ -1,3 +1,8 @@
+// File: tb_keygen_encryptdecrypt2.sv
+// Purpose: Exercise keygen encryptdecrypt2 behavior in simulation.
+// Original author: Makeda Solomon (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 `timescale 1ns/1ps
 module tb_keygen_encryptdecrypt2;
     localparam [31:0] TEST_HANDLE = 32'h80000000;

@@ -1,3 +1,9 @@
+// File: tb_entropy_capture.v
+// Purpose: Exercise entropy capture behavior in simulation.
+// Original author: Jungyeon Won
+// Contributors: Aaron Grossman (repository contribution).
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // ===========================================================================
 // tb_entropy_capture.v
 //

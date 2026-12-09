@@ -1,3 +1,8 @@
+// File: keygen_mult32_generic.v
+// Purpose: Implements the portable pipelined 32-bit multiplier resource.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: keygen_mult32_generic.v
 // Modules: keygen_mult32_generic
 // Authors: Aaron Grossman; Project contributors; see Git history.

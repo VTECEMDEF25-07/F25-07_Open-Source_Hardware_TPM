@@ -1,3 +1,9 @@
+# File: DE25_entropy_test_pins.tcl
+# Purpose: Configure DE25 entropy test pins for the FPGA build and validation flow.
+# Original author: Jungyeon Won
+# Contributors: Aaron Grossman (repository contribution).
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # ===========================================================================
 # DE25_entropy_test_pins.tcl
 #

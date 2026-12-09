@@ -1,3 +1,8 @@
+// File: keygen_rsa_controller.v
+// Purpose: Sequences RSA candidate generation, primality testing and key-pair validation in dedicated RTL.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: keygen_rsa_controller.v
 // Modules: keygen_rsa_controller
 // Authors: Aaron Grossman; Project contributors; see Git history.

@@ -1,3 +1,8 @@
+# File: de25_soc_top.sdc
+# Purpose: Constrain DE25 TPM, SPI, and cooling clocks and paths.
+# Original author: Aaron Grossman
+# AI assistance: Codex standardized this header; no implementation change.
+
 # Filename: de25_soc_top.sdc
 # Author: Aaron Grossman
 # Date: 2026-10-14

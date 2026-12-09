@@ -1,3 +1,8 @@
+# File: check_symmetric_ram.py
+# Purpose: Generate independent AES-CFB vectors and run the portable Questa RAM suite.
+# Original author: Aaron Grossman (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 """Generate independent AES-CFB vectors and run the portable Questa RAM suite.
 Requires Python cryptography and Questa on PATH (or --questa directory).
 All generated vectors, libraries and logs go into the required --output folder.

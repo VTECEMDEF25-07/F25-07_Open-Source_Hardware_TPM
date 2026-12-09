@@ -1,3 +1,8 @@
+// File: tb_symmetric_ram.sv
+// Purpose: Exercise symmetric ram behavior in simulation.
+// Original author: Aaron Grossman (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 `timescale 1ns/1ps
 module tb_symmetric_ram;
     parameter MAX_SYM_DATA_BYTES = 1024;

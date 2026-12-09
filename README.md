@@ -38,3 +38,26 @@ The [common SPI guide](Source%20Code/IO%20Interface/SPI.md) defines host timing 
 See [board setup](Project/README.md) for board details and [simulation instructions](Testing/Simulation/README.md) for simulations. Each board's VALIDATION.md records build results and timing/hardware limitations.
 
 Key generation: [design and review](Source%20Code/Key%20Generation/README.md), [simulation runners](Testing/Simulation/Key%20Generation/README.md). The portable core remains separate from TPM command integration.
+
+
+## Phase Two handoff capability matrix
+
+Audited December 8, 2026 against develop 701af27 (PR58 and PR59). PR60 was closed without merge; its area optimizations are excluded.
+
+| Capability | Default board configuration | Optional / internal support and limits |
+| --- | --- | --- |
+| SPI and inherited routing | Connected | Legacy authorization placeholders do not establish complete TPM semantics. Physical acceptance is image-specific. |
+| TPM2_Hash | Enabled | No-session SHA-256 with TPM_RH_NULL; simulated SPI tested. |
+| PCR_Read / GetCapability PCR bank discovery | Enabled | Limited documented PCR profile; not complete capability enumeration. |
+| PCR_Extend | Disabled: ENABLE_PCR_EXTEND=0 | Optional tested profile; real authorization/locality and persistence remain open. |
+| GetRandom | Disabled: ENABLE_GETRANDOM=0 | Optional RNG health/failure handling; physical entropy unqualified. |
+| EncryptDecrypt2 | Disabled: ENABLE_ENCRYPTDECRYPT2=0 | AES-256 CFB, 16-byte IV, up to 1024 payload bytes. Handle/empty-password/allow fixtures are not production authorization. |
+| AES/RSA generation | Disabled: ENABLE_INTERNAL_KEYGEN=0 | Internal protected volatile slot; no standard host creation command. |
+| Generated AES consumption | Disabled: ENABLE_AES_SLOT_CONSUMER=0 | AES-256 optional packet route; AES-128 internal decoded worker only. Known-key fixture separately disabled: ENABLE_AES_KEY_FIXTURE=0. |
+| RSA-2048 consumption | Internal-only; board requests inactive and consumer disabled | Checked private-d derivation and public/private arithmetic in simulation; no padding or RSA host commands. DE25 enabled harness estimates 127% ALMs; no completed fit/timing. |
+| Standard object lifecycle / RSA commands | Unsupported by these integrations | Create/CreatePrimary/CreateLoaded/Load/ReadPublic/FlushContext and RSA Encrypt/Decrypt/Sign/VerifySignature need real implementations; inherited placeholders do not count. |
+| Production security services | Incomplete | Real sessions/policy, handles/Names, wrapping, hierarchy seeds, NV persistence and entropy qualification remain open. |
+
+Evidence: [engine profiles](Source%20Code/Execution%20Engine/README.md), [RSA contract](Source%20Code/Execution%20Engine/RSA_PROTECTED_CONSUMER.md), [RSA validation](Testing/Simulation/Asymmetric%20Module/RSA_VALIDATION.md). Retained functional evidence is not a fresh post-merge run or board acceptance.
+
+See [the consolidated handoff backlog](FUTURE_WORK.md) for priorities, proposed owners and acceptance criteria.

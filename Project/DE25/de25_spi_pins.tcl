@@ -1,3 +1,8 @@
+# File: de25_spi_pins.tcl
+# Purpose: Selects the DE25 RevD SPI connector wiring at build time.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Filename: de25_spi_pins.tcl
 # Author: Aaron Grossman
 # Date: 2026-11-08

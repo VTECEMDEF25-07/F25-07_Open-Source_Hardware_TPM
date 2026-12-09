@@ -1,3 +1,11 @@
+// File: aes_core.v
+// Purpose: Perform AES encryption and decryption with the expanded round keys.
+// Original author: Joachim Strombergson
+// Contributors: Makeda Solomon (repository contribution).
+// Origin: Secworks AES core.
+// Copyright and license: Original notice retained below.
+// AI assistance: Codex standardized this header; no implementation change.
+
 //======================================================================
 //
 // aes_core.v

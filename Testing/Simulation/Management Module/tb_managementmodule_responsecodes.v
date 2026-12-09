@@ -1,3 +1,8 @@
+// File: tb_managementmodule_responsecodes.v
+// Purpose: This module serves as a simple testbench for the management module.
+// Original author: Emma Wallace
+// AI assistance: Codex standardized this header; no implementation change.
+
 ////////////////////////////////////////////////////////////////////////////////////////
 // Filename:     tb_managementmodule_responsecodes.v
 // Author:       Emma Wallace

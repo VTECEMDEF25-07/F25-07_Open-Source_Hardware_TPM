@@ -1,3 +1,8 @@
+# File: test_vendor_questa.py
+# Purpose: Verify keygen selection, both board RAM families and rejection.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 """Verify keygen selection, both board RAM families and rejection.
 
 Author: Aaron Grossman; Codex assisted with coding and verification.

@@ -1,3 +1,8 @@
+// File: tpm_spi_ctrl.v
+// Purpose: Sequence TPM register transactions over the SPI transport.
+// Original author: Ian Sizemore
+// AI assistance: Codex standardized this header; no implementation change.
+
 // tpm_spi_ctrl.v
 // modules:
 //	tpm_spi_ctrl

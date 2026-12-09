@@ -1,3 +1,8 @@
+# File: spi_timing.sdc
+# Purpose: Configure spi timing for the FPGA build and validation flow.
+# Original author: Aaron Grossman (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 # Common SPI timing, sourced after the board defines spi_*_port variables.
 # 30 MHz SCK also covers the original FTDI tester's integer-divider setting.
 # Required PTP operating range remains 10--24 MHz.

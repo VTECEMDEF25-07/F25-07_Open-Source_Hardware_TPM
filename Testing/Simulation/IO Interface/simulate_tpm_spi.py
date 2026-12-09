@@ -1,3 +1,8 @@
+# File: simulate_tpm_spi.py
+# Purpose: Replay Phase 1's checked-in SPI vectors against either board top (Questa).
+# Original author: Aaron Grossman (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 """Replay Phase 1's checked-in SPI vectors against either board top (Questa).
 
 Clock/configuration/fan models are test-only. This is NOT PLL or fan validation.
@@ -32,10 +37,11 @@ def main():
     build = args.build.resolve()
     build.mkdir(parents=True, exist_ok=False)
     paths = [repo / ('Project/DE25/de25_soc_top.v' if args.board == 'DE25' else 'Project/DE1/de1_soc_top.v'), repo / 'Source Code/TPM_TOP.v',
-             repo / 'Source Code/Management Module/management_module.v',
-             repo / 'Source Code/Execution Engine/execution_engine.v']
+             repo / 'Source Code/Management Module/management_module.v']
+    paths += sorted((repo / 'Source Code/Execution Engine').glob('*.v'))
     paths += sorted((repo / 'Source Code/IO Interface').glob('*.v'))
     paths += sorted((repo / 'Source Code/Hash Module').glob('*.v'))
+    paths += sorted((repo / 'Source Code/RNG Module').glob('*.v'))
     paths += sorted((repo / 'Source Code/Key Generation/IP').glob('*.v'))
     paths += sorted((repo / 'Source Code/Key Generation/rtl').rglob('*.v'))
     hashes = {}

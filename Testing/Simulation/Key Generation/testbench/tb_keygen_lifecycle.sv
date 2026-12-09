@@ -1,3 +1,8 @@
+// File: tb_keygen_lifecycle.sv
+// Purpose: Checks keygen lifecycle behavior and reports failures.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: tb_keygen_lifecycle.sv
 // Modules: tb_keygen_lifecycle
 // Authors: Aaron Grossman; Project contributors; see Git history.

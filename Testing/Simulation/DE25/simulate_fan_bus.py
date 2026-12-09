@@ -1,3 +1,8 @@
+# File: simulate_fan_bus.py
+# Purpose: Linux/WSL Verilator vendor fan regression.
+# Original author: Aaron Grossman
+# AI assistance: Codex standardized this header; no implementation change.
+
 # Filename: simulate_fan_bus.py
 # Author: Aaron Grossman
 # Date: 2026-10-13

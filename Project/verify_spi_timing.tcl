@@ -1,3 +1,8 @@
+# File: verify_spi_timing.tcl
+# Purpose: Configure verify spi timing for the FPGA build and validation flow.
+# Original author: Aaron Grossman (earliest Git attribution)
+# AI assistance: Codex standardized this header; no implementation change.
+
 # Run from repo root: quartus_sta -t Project/verify_spi_timing.tcl DE1|DE25
 # Checks every available timing corner and the five SPI synchronizer chains.
 package require ::quartus::project

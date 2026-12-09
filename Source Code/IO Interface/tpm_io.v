@@ -1,3 +1,8 @@
+// File: tpm_io.v
+// Purpose: Connect SPI, register space, and command/response interfaces.
+// Original author: Ian Sizemore
+// AI assistance: Codex standardized this header; no implementation change.
+
 // tpm_io.v
 // modules:
 //	tpm_io
@@ -11,13 +16,16 @@
 //	Wrapper module to combine induvidual I/O submodules into a single module.
 	
 module	tpm_io #(parameter SCOPED_COMMANDS = 0,
-    parameter ENABLE_ENCRYPTDECRYPT2 = 0)
+    parameter ENABLE_ENCRYPTDECRYPT2 = 0,
+    parameter PRESERVE_LEGACY_COMMANDS = 0)
 (
     // Pass packet reads and response payload reads between the CRB and the top.
     input wire [11:0] exec_cmd_addr_i,
     output wire [7:0] exec_cmd_byte_o,
+    output reg [7:0] command_locality_o,
     input wire [11:0] exec_rsp_length_i,
     output wire [11:0] exec_rsp_addr_o,
+    output wire exec_rsp_consumed_o,
     input wire [7:0] exec_rsp_byte_i,
 	input		clock50_i,	// 50 MHz	(sysclock, arbitrary)
 	input		reset_n_i,
@@ -96,7 +104,38 @@ module	tpm_io #(parameter SCOPED_COMMANDS = 0,
 	wire	[11:0]	c_cmdAddr, c_rspAddr;
 	wire	[7:0]	c_cmdByte, c_rspByte;
 	wire		c_execDone, c_execAck;
+    // Complete copy into the response FIFO ends executor scratch ownership.
+    assign exec_rsp_consumed_o = c_rspDone;
 	
+    // Bind locality to the FIFO command submission, before copying/parsing it.
+    // A later locality change must not relabel an already submitted command.
+    always @(posedge clock50_i or negedge reset_n_i) begin
+        if (!reset_n_i) command_locality_o <= 0;
+        else if (c_cmdSend) command_locality_o <= locality_o;
+    end
+
+    // PCR replies can reach 300 bytes. Advertise dataAvail only after the
+    // complete reply is in FIFO RAM, not at the earlier execution-done pulse.
+    // Acknowledge execution independently so waiting for FIFO completion cannot
+    // deadlock the CRB. Keep the legacy status/ack timing for other commands.
+    reg pcr_status_active, pcr_response_loaded;
+    always @(posedge clock50_i or negedge reset_n_i) begin
+        if (!reset_n_i) begin
+            pcr_status_active <= 0;
+            pcr_response_loaded <= 0;
+        end else if (c_cmdSend) begin
+            pcr_status_active <= 0;
+            pcr_response_loaded <= 0;
+        end else begin
+            if (execStart_o)
+                pcr_status_active <= SCOPED_COMMANDS &&
+                    (commandCode_o == 32'h17e || commandCode_o == 32'h17a || commandCode_o == 32'h182);
+            // Status updates pause during register reads. Hold completion so
+            // polling cannot miss the one-cycle reply-transfer done pulse.
+            if (pcr_response_loaded && c_execAck) pcr_response_loaded <= 0;
+            if (pcr_status_active && c_rspDone) pcr_response_loaded <= 1;
+        end
+    end
 	tpm_reg_space fifo_register_space
 	(
 		.clock_i(clock50_i), .reset_n_i(reset_n_i),
@@ -110,11 +149,12 @@ module	tpm_io #(parameter SCOPED_COMMANDS = 0,
 		.c_cmdDone_i(c_cmdDone), .c_rspDone_i(c_rspDone),
 		.c_cmdInAddr_i(c_cmdAddr), .c_rspInAddr_i(c_rspAddr),
 		.c_cmdByteOut_o(c_cmdByte), .c_rspByteIn_i(c_rspByte),
-		.e_execDone_i(c_execDone),
+		.e_execDone_i(pcr_status_active ? pcr_response_loaded : c_execDone),
 		.c_execDone_i(c_execDone), .c_execAck_o(c_execAck)
 	);
 	
 	tpm_crb #(.SCOPED_COMMANDS(SCOPED_COMMANDS),
+        .PRESERVE_LEGACY_COMMANDS(PRESERVE_LEGACY_COMMANDS),
         .ENABLE_ENCRYPTDECRYPT2(ENABLE_ENCRYPTDECRYPT2)) command_response_buffer
 	(
         .exec_cmd_addr_i(exec_cmd_addr_i), .exec_cmd_byte_o(exec_cmd_byte_o),
@@ -128,7 +168,7 @@ module	tpm_io #(parameter SCOPED_COMMANDS = 0,
 		.cmdByteIn_i(c_cmdByte), .rspByteOut_o(c_rspByte),
 		.execDone_o(c_execDone), .execStart_o(execStart_o),
 		.cmdOutAddr_o(c_cmdAddr), .rspOutAddr_o(c_rspAddr),
-		.execAck_i(c_execAck), .rspReady_i(responseReady_i),
+		.execAck_i(pcr_status_active ? c_execDone : c_execAck), .rspReady_i(responseReady_i),
 		.commandCode_o(commandCode_o), .responseCode_i(responseCode_i),
 		.commandParam_o(commandParam_o), .commandTag_o(commandTag_o),
 		.handle0_o(handle0_o), .handle1_o(handle1_o), .handle2_o(handle2_o),

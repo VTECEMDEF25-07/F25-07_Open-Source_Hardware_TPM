@@ -1,3 +1,8 @@
+// File: fifo_buffer.v
+// Purpose: Buffer TPM I/O command data.
+// Original author: Ian Sizemore
+// AI assistance: Codex standardized this header; no implementation change.
+
 // fifo_buffer.v
 // modules:
 //	fifo_buffer

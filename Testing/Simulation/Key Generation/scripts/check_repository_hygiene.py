@@ -1,3 +1,8 @@
+# File: check_repository_hygiene.py
+# Purpose: Check ignore rules without creating any dummy files or changing the index.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Filename: check_repository_hygiene.py
 # Authors: Aaron Grossman; Project contributors; see Git history.
 # Date: 2026-10-13

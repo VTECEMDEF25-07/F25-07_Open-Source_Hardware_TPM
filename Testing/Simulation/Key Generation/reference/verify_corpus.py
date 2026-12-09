@@ -1,3 +1,8 @@
+# File: verify_corpus.py
+# Purpose: Regenerate and independently check the frozen twenty-key public test corpus.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Filename: verify_corpus.py
 # Authors: Aaron Grossman; Project contributors; see Git history.
 # Date: 2026-10-13

@@ -1,3 +1,8 @@
+// File: de25_soc_top.v
+// Purpose: Connect the TPM to DE25 pins, clocks, reset, and independent cooling.
+// Original author: Aaron Grossman
+// AI assistance: Codex standardized this header; no implementation change.
+
 // Filename: de25_soc_top.v
 // Modules: de25_soc_top
 // Author: Aaron Grossman
@@ -61,6 +66,12 @@ module de25_soc_top #(parameter IP_TYPE = `FPGA_IP_TYPE) (
     end
 
     // Select the FPGA resource backend at the TPM boundary.
+    // Phase 3 board integration: optional AES lookup/reply and aes_slot_allow_i
+    // ports are intentionally omitted while their feature gates default off.
+    // They are unconnected, not tied-low authorization inputs. Before enabling
+    // AES, connect the object service and trusted policy decision explicitly.
+    // Keygen/RSA request owners remain absent inside TPM_TOP; enabling a flag
+    // alone does not connect a command controller.
     TPM_TOP #(.IP_TYPE(IP_TYPE), .DEVICE_FAMILY("Agilex 5")) tpm (
         .CLOCK_50(clock_50),
         .RESET_n(tpm_release_reg[1]),

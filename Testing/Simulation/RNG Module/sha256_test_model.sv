@@ -1,3 +1,8 @@
+// File: sha256_test_model.sv
+// Purpose: Implement sha256 test model for the RNG Module subsystem.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Simulation-only SHA-256 byte-stream service for the RNG regression.
 // Author: Aaron Grossman, with Codex assistance (November 2026).
 // Behavioral reference: no synthesis, timing, physical entropy or security claim.

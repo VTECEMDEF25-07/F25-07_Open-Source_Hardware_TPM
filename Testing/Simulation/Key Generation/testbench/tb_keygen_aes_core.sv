@@ -1,3 +1,8 @@
+// File: tb_keygen_aes_core.sv
+// Purpose: Checks keygen aes core behavior and reports failures.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: tb_keygen_aes_core.sv
 // Modules: tb_keygen_aes_core
 // Authors: Aaron Grossman; Project contributors; see Git history.

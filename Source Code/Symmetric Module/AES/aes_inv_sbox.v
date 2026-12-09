@@ -1,3 +1,11 @@
+// File: aes_inv_sbox.v
+// Purpose: Provide the inverse AES substitution box.
+// Original author: Secworks Sweden AB (copyright holder; individual author not named)
+// Contributors: Makeda Solomon (repository contribution).
+// Origin: Secworks AES core.
+// Copyright and license: Original notice retained below.
+// AI assistance: Codex standardized this header; no implementation change.
+
 //======================================================================
 //
 // aes_inv_sbox.v

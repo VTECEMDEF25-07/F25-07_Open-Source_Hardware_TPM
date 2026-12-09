@@ -1,3 +1,8 @@
+// File: keygen_mult32_altera.v
+// Purpose: Implements the Altera multiplier resource through a hand-instantiated vendor macro.
+// Original author: Aaron Grossman
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // Filename: keygen_mult32_altera.v
 // Modules: keygen_mult32_altera
 // Authors: Aaron Grossman; Project contributors; see Git history.

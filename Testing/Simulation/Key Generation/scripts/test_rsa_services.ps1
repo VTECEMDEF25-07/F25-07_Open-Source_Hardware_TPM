@@ -1,3 +1,8 @@
+# File: test_rsa_services.ps1
+# Purpose: Checks rsa services behavior and reports failures.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Filename: test_rsa_services.ps1
 # Authors: Aaron Grossman; Project contributors; see Git history.
 # Date: 2026-10-13

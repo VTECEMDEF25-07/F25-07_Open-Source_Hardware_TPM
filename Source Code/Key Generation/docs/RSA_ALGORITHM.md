@@ -129,11 +129,14 @@ Outer cleanup runs before terminal failure becomes visible to the caller.
 
 ### Pair-check implementation
 
-`keygen_pair_check` captures two already-tested 1024-bit prime candidates on `start_valid_i && start_ready_o`, validates their RSA relationships, and holds a public 2048-bit modulus/status until accepted. Primality remains the caller's responsibility. Ports are unchanged by the RAM-based implementation.
+`keygen_pair_check` captures two already-tested 1024-bit prime candidates on `start_valid_i && start_ready_o`, validates their RSA relationships, and holds a public 2048-bit modulus/status until accepted. Primality remains the caller's responsibility. Normal key generation leaves `PROTECTED_D_HANDOFF=0`. The optional
+[protected RSA consumer](../../Execution%20Engine/RSA_PROTECTED_CONSUMER.md)
+enables a checked private-d handoff before cleanup; the published keygen format
+remains n/e/p/q.
 
 #### Pair status and cleanup
 
-Only status 0 exposes n. Other statuses are 1 for invalid bounds/parity/separation or exponent incompatibility, 2 for a canonical private exponent that is too small, and 3 for arithmetic inconsistency. Status 2 requires restarting both prime searches. There is no private-exponent output. The caller retains and ultimately scrubs its own p/q copies.
+Only status 0 exposes n. Other statuses are 1 for invalid bounds/parity/separation or exponent incompatibility, 2 for a canonical private exponent that is too small, and 3 for arithmetic inconsistency. Status 2 requires restarting both prime searches. The default configuration does not publish the private exponent. The caller retains and ultimately scrubs its own p/q copies.
 
 Reset immediately invalidates outputs and clears captured-input/public-output staging and scalar registers. It then sweeps all 512 private RAM words and performs a separate read of the last zeroed word to clear the RAM output latch. Ready returns after 514 rising edges. Success and failure use the same sweep before result-valid; only a successful public modulus remains in staging. The multiplier's actual pipeline reset is held throughout cleanup. RAM contents are never asynchronously reset.
 

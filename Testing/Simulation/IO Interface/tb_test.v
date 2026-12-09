@@ -1,3 +1,8 @@
+// File: tb_test.v
+// Purpose: Exercise test behavior in simulation.
+// Original author: Ian Sizemore (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 // Auto-Generated Verilog Testbench
 `timescale 1ns/1ns
 

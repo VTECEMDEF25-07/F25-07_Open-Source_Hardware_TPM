@@ -59,5 +59,6 @@ requests/responses before reset release**: untagged stale responses cannot be
 identified. Completion clears controller temporary secrets/data; worker result
 buses and external RAM remain. The caller owns RAM clearing and failed-output disposal.
 
-Production RAM/arbitration and execution-engine descriptor/wait/response integration
-remain future work; the current engine has no completed symmetric RAM path.
+The optional EncryptDecrypt2 packet handler supplies command scratch RAM and
+response/cleanup sequencing; see the [engine integration](../Execution%20Engine/README.md).
+External decoded callers still own their buffer allocation and clearing.
