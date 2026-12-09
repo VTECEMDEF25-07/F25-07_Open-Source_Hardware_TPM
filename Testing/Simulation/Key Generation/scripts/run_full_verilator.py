@@ -1,3 +1,8 @@
+# File: run_full_verilator.py
+# Purpose: Linux/WSL full-key regression. All build products remain under this repository.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Filename: run_full_verilator.py
 # Authors: Aaron Grossman; Project contributors; see Git history.
 # Date: 2026-10-13

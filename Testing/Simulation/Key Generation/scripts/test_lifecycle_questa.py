@@ -1,3 +1,8 @@
+# File: test_lifecycle_questa.py
+# Purpose: Run the real lifecycle suite with both IP_TYPE values and reject invalid selection.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Filename: test_lifecycle_questa.py
 # Authors: Aaron Grossman; Project contributors; see Git history.
 # Date: 2026-11-08

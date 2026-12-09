@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# File: test_pair_verilator.sh
+# Purpose: Checks pair verilator behavior and reports failures.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Filename: test_pair_verilator.sh
 # Authors: Aaron Grossman; Project contributors; see Git history.
 # Date: 2026-10-13

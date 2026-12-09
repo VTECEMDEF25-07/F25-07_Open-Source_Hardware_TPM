@@ -1,3 +1,8 @@
+# File: vendor_evidence.py
+# Purpose: Evidence helpers for genuine-vendor simulations; never copy vendor sources.
+# Original author: Aaron Grossman
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 # Filename: vendor_evidence.py
 # Authors: Aaron Grossman; Project contributors; see Git history.
 # Date: 2026-10-13
