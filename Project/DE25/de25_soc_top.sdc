@@ -10,15 +10,11 @@
 
 # SPI shifts on external SCK; TPM processing remains at 50 MHz.
 create_clock -name board_clock -period 20.000 [get_ports clock_i]
-# Both TPM clocks use the same physical PLL compensation network.
-# C0=64 produces50MHz; C1=32 produces100MHz from50MHz*N(1)^-1*M(64).
-# PHASE_SHIFT0/1=0. Normal compensation targets output0. Fitted clock delays
-# remain modeled; no manually invented PLL latency or phase offset is applied.
+# C0=64 produces the 50 MHz TPM clock from the 50 MHz reference and M=64.
+# The FPGA fitter models the compensated output and its routed delay.
 set pll_output_50 [get_registers {clocks|clock_multiplier|fp_sm_iopll_inst|tennm_ph2_iopll~c0cntr_reg}]
-set pll_output_100 [get_registers {clocks|clock_multiplier|fp_sm_iopll_inst|tennm_ph2_iopll~c1cntr_reg}]
-if {[get_collection_size $pll_output_50] != 1 || [get_collection_size $pll_output_100] != 1} { error "Expected exactly one fitted PLL C0 and C1 output" }
+if {[get_collection_size $pll_output_50] != 1} { error "Expected exactly one fitted PLL C0 output" }
 create_generated_clock -name pll_clock_50 -source [get_ports clock_i] -divide_by 1 $pll_output_50
-create_generated_clock -name pll_clock_100 -source [get_ports clock_i] -multiply_by 2 $pll_output_100
 # PLL lock asynchronously asserts the two-stage TPM release synchronizer.
 # Exact source and CLR pins verified in the v3 fitted netlist. Scope the
 # asynchronous reset exception ONLY to these two clear inputs: interstage D,
@@ -28,6 +24,19 @@ set tpm_release_clear [get_pins -compatibility_mode {tpm_release_reg[0]|clrn tpm
 if {[get_collection_size $pll_lock_source] != 1 || [get_collection_size $tpm_release_clear] != 2} { error "Expected PLL lock source and exactly two TPM release CLR pins" }
 set_false_path -from $pll_lock_source -to $tpm_release_clear
 create_generated_clock -name fan_clock -divide_by 128 -source [get_ports clock_i] [get_registers {*fan_control*CLOCKMEM_inst2*CK_1HZ}]
+
+# The enabled RNG samples free-running ring outputs asynchronously. Exclude
+# only loop propagation into the first sampling D pin. The synchronizer
+# interstage path and both registers' reset recovery/removal stay timed.
+set entropy_first [get_registers -nowarn {tpm|rng|enabled.entropy|sample_sync[0]}]
+if {[get_collection_size $entropy_first] > 0} {
+    set entropy_first_d [get_pins -compatibility_mode {tpm|rng|enabled.entropy|sample_sync[0]|d}]
+    set entropy_rings [get_pins -compatibility_mode {tpm|rng|enabled.entropy|u_ro*|node*|combout}]
+    if {[get_collection_size $entropy_first_d] != 1 || [get_collection_size $entropy_rings] < 4} {
+        error "Expected one entropy sampling D pin and four ring oscillators"
+    }
+    set_false_path -through $entropy_rings -to $entropy_first_d
+}
 
 # Reset release is synchronous to the core but asynchronous to external SCK.
 # Host contract: keep CS high and SCK low through reset and for >=1 us after
