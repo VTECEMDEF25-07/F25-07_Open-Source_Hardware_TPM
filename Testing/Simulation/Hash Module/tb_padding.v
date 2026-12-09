@@ -1,3 +1,8 @@
+// File: tb_padding.v
+// Purpose: Exercise padding behavior in simulation.
+// Original author: Kyra Warncke (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 // Testbench for SHA-256 Padding Module
 // The input is 'abc'
 

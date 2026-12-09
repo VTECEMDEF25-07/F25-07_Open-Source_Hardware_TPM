@@ -1,3 +1,8 @@
+// File: tb_hash_subsystem.sv
+// Purpose: Verify shared SHA request routing and digest backpressure.
+// Original author: Makeda Solomon (earliest Git attribution)
+// AI assistance: Codex standardized this header; no implementation change.
+
 // Filename: tb_hash_subsystem.sv
 // Description: Verify shared SHA request routing and digest backpressure.
 `timescale 1ns/1ps
