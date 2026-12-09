@@ -1,3 +1,9 @@
+// File: entropy_test_top.v
+// Purpose: Implement entropy test top for the RNG Module subsystem.
+// Original author: Jungyeon Won
+// Contributors: Aaron Grossman (repository contribution).
+// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 // ===========================================================================
 // entropy_test_top.v
 //

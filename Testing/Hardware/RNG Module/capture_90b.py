@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+# File: capture_90b.py
+# Purpose: Capture raw UART entropy samples for offline SP 800-90B assessment.
+# Original author: Jungyeon Won
+# Contributors: Aaron Grossman (repository contribution).
+# AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+
 """
 capture_90b.py
  
