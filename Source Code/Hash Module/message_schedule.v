@@ -1,9 +1,9 @@
 // File: message_schedule.v
 // Purpose: Expand SHA-256 message blocks into round words.
 // Original author: Kyra Warncke (earliest Git attribution)
-// AI assistance: Codex standardized this header; no implementation change.
+// AI assistance: Codex replaced the full schedule array with a 16-word sliding window.
 
-// SHA-256 Padding Module
+// SHA-256 Message Schedule
 // Takes 512-bit input of full or padded block
 // Performs expansion to return 32-bit word outputs
 
@@ -20,13 +20,11 @@ module message_schedule(
 	output reg busy
 );
 
-	reg [31:0] W [0:63];
-	reg [6:0] count;
-	reg [6:0] output_count;
-	reg output_phase;
-	
-	integer i;
-
+    // At round t the window holds W[t] through W[t+15].
+    reg [31:0] window [0:15];
+    reg [5:0] count;
+    reg emitting;
+    integer i;
 	// functions for calculations
 	 
 	// right rotate function
@@ -55,62 +53,50 @@ module message_schedule(
 	endfunction
 	
 	
-	always @(posedge clk or negedge reset_n) begin
-		if (!reset_n) begin
-			word_out 		<= 32'b0;
-			word_index  	<= 7'b0;
-			word_valid  	<= 1'b0;
-			schedule_done 	<= 1'b0;
-			busy 				<= 1'b0;
-			count 			<= 7'b0;
-			output_count   <= 7'b0;
-			output_phase   <= 1'b0;
-			
-			for (i = 0; i < 64; i = i + 1) begin
-				W[i] <= 32'b0;
-			end
-			
-		end
-		
-		else begin
-			word_valid <= 1'b0;
-			schedule_done <= 1'b0;
-			
-			if (block_valid && !busy) begin
-				for (i = 0; i < 16; i = i + 1) begin
-					W[i] <= block_in[511 - (i * 32) -: 32];
-				end
-				count <= 7'd16;
-				output_count <= 7'b0;
-				output_phase <= 1'b0;
-				busy <= 1'b1;
-			end 
-			else if (busy && !output_phase) begin
-				if (count < 7'd64) begin
-					W[count] <= sig1s(W[count - 2]) + W[count - 7] + sig0s(W[count - 15]) + W[count - 16];
-					count <= count + 1'b1;
-				end
-				else begin
-					output_phase <= 1'b1;
-					output_count <= 7'b0;
-				end
-			end
-			else if (busy && output_phase) begin
-				word_out <= W[output_count];
-				word_index <= output_count;
-				word_valid <= 1'b1;
-				
-				if (output_count == 7'd63) begin
-					busy <= 1'b0;
-					output_phase <= 1'b0;
-					output_count <= 7'b0;
-					schedule_done <= 1'b1;
-				end
-				else begin
-					output_count <= output_count + 1'b1;
-				end
-			end
-		end
-	end
-	
+    wire [31:0] next_word = sig1s(window[14]) + window[9] +
+                            sig0s(window[1]) + window[0];
+
+    always @(posedge clk or negedge reset_n) begin
+        if (!reset_n) begin
+            word_out <= 0;
+            word_index <= 0;
+            word_valid <= 0;
+            schedule_done <= 0;
+            busy <= 0;
+            count <= 0;
+            emitting <= 0;
+            for (i = 0; i < 16; i = i + 1)
+                window[i] <= 0;
+        end else begin
+            word_valid <= 0;
+            schedule_done <= 0;
+            if (block_valid && !busy) begin
+                for (i = 0; i < 16; i = i + 1)
+                    window[i] <= block_in[511-i*32 -: 32];
+                // Keep the existing block-to-first-word latency. The former
+                // scheduler used 48 expansion cycles and one phase change.
+                count <= 48;
+                emitting <= 0;
+                busy <= 1;
+            end else if (busy && !emitting) begin
+                if (count == 0)
+                    emitting <= 1;
+                else
+                    count <= count - 1'b1;
+            end else if (emitting) begin
+                word_out <= window[0];
+                word_index <= {1'b0, count};
+                word_valid <= 1;
+                for (i = 0; i < 15; i = i + 1)
+                    window[i] <= window[i+1];
+                window[15] <= count < 48 ? next_word : 32'd0;
+                count <= count + 1'b1;
+                if (count == 63) begin
+                    busy <= 0;
+                    emitting <= 0;
+                    schedule_done <= 1;
+                end
+            end
+        end
+    end
 endmodule

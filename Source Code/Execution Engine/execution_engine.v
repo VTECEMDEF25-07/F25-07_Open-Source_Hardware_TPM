@@ -2299,7 +2299,9 @@ module execution_engine_aes_packet (
     reg [127:0] iv;
     reg decrypt, success;
     reg [71:0] field;
-    reg [7:0] payload [0:1023];
+    // Ingress, AES updates and the erase sweep share the write port.
+    // The AES worker and CRB reply use the registered read port in turn.
+    (* ramstyle = "no_rw_check" *) reg [7:0] payload [0:1023];
     wire [71:0] next_field = {field[63:0],command_byte_i};
     wire [11:0] data_end = 12'd29 + data_length[11:0];
     wire [11:0] trailer_offset = command_addr_o - data_end;
@@ -2314,10 +2316,16 @@ module execution_engine_aes_packet (
     wire ram_req_valid, ram_req_write, ram_rsp_ready;
     wire [7:0] ram_write_data;
     reg ram_rsp_valid;
-    reg [7:0] ram_read_data;
+    reg [7:0] payload_read_data;
     wire [11:0] reply_data_end = 12'd6 + job_length[11:0];
     wire [15:0] parameter_size = job_length[15:0] + 16'd20;
     wire [11:0] reply_iv_byte = response_addr_i - reply_data_end - 12'd2;
+    wire read_response = reset_n_i && success && (state==REPLY || state==HOLD);
+    wire read_aes = reset_n_i && ram_req_valid && !ram_rsp_valid && !ram_req_write;
+    wire [9:0] read_address = read_response ? response_addr_i[9:0]-10'd6 :
+                              read_aes ? ram_addr : 10'd0;
+    wire [7:0] ram_read_data = reset_n_i && state==WAIT_RESULT && ram_rsp_valid ?
+                               payload_read_data : 8'd0;
 
     // Successful session-tagged response: parameterSize, outData, ivOut,
     // and a password acknowledgment (empty nonce, continueSession, empty HMAC).
@@ -2331,7 +2339,7 @@ module execution_engine_aes_packet (
             12'd5: response_byte_o = job_length[7:0];
             default: begin
                 if (response_addr_i >= 6 && response_addr_i < reply_data_end)
-                    response_byte_o = payload[response_addr_i-6];
+                    response_byte_o = read_response ? payload_read_data : 8'd0;
                 else if (response_addr_i == reply_data_end + 1)
                     response_byte_o = 8'd16;
                 else if (reply_iv_byte < 16)
@@ -2342,18 +2350,22 @@ module execution_engine_aes_packet (
         endcase
     end
 
+    wire erase_byte = state==SCRUB && scrub_index_reg<owned_bytes_reg;
+    wire receive_byte = state==READ_BYTE && command_addr_o>=29 && command_addr_o<data_end;
+    wire update_byte = ram_req_valid && !ram_rsp_valid && ram_req_write;
+    wire [9:0] write_address = erase_byte ? scrub_index_reg[9:0] :
+                               receive_byte ? command_addr_o[9:0]-10'd29 : ram_addr;
+    wire [7:0] write_byte = erase_byte ? 8'd0 : receive_byte ? command_byte_i : ram_write_data;
     always @(posedge clock_i) begin
-        if (reset_n_i && state==SCRUB && scrub_index_reg<owned_bytes_reg)
-            payload[scrub_index_reg] <= 0;
-        else if (reset_n_i && state == READ_BYTE && command_addr_o >= 29 && command_addr_o < data_end) begin
-            payload[command_addr_o-29] <= command_byte_i;
+        if(reset_n_i && (erase_byte || receive_byte || update_byte))
+            payload[write_address] <= write_byte;
+        // The read output also gets overwritten with byte zero after the
+        // scrub erases it. No read/write collision is consumed.
+        if(read_response || read_aes || state==SCRUB || state==CLEAN)
+            payload_read_data <= payload[read_address];
+        if(reset_n_i && receive_byte)
             owned_bytes_reg <= command_addr_o-12'd28;
-        end else if (reset_n_i && ram_req_valid && !ram_rsp_valid && ram_req_write)
-            payload[ram_addr] <= ram_write_data;
         if(reset_n_i && state==CLEAN) owned_bytes_reg<=0;
-        if (reset_n_i && ram_req_valid && !ram_rsp_valid && !ram_req_write)
-            ram_read_data <= payload[ram_addr];
-        else if(!reset_n_i || state==SCRUB || state==CLEAN) ram_read_data<=0;
     end
 
     always @(posedge clock_i or negedge reset_n_i) begin

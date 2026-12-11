@@ -63,13 +63,25 @@ module execution_engine_pcr #(
     wire [31:0] field0 = {payload[0],payload[1],payload[2],payload[3]};
     wire [31:0] field1 = {payload[4],payload[5],payload[6],payload[7]};
     wire [31:0] field2 = {payload[8],payload[9],payload[10],payload[11]};
-    integer i, digest_offset, digest_number, digest_byte;
+    integer i;
+    wire [8:0] digest_start = has_selection ? 9'd18 : 9'd12;
+    wire [8:0] digest_offset = response_addr_i[8:0] - digest_start;
+    // A reply contains at most eight 34-byte TPM2Bs. Dividing the offset by
+    // 32 gives either the correct slot or the next one. Correct by comparing
+    // the low five bits against the two size bytes for each preceding slot.
+    wire [3:0] slot_guess = digest_offset[8:5];
+    wire [4:0] size_bytes = {slot_guess,1'b0};
+    wire previous_slot = digest_offset[4:0] < size_bytes;
+    wire [3:0] digest_slot = previous_slot ? slot_guess - 4'd1 : slot_guess;
+    wire [5:0] digest_byte = {1'b0,digest_offset[4:0]} - {1'b0,size_bytes} +
+                             (previous_slot ? 6'd34 : 6'd0);
+    wire [4:0] digest_lsb_byte = 5'd31 - (digest_byte[4:0] - 5'd2);
+    wire selected_pcr = requested[pcr_read_index_o] && digest_count < 4'd8;
+    wire [3:0] final_count = digest_count + {3'b0,selected_pcr};
+    wire [8:0] digest_length = {final_count,5'b0} + {4'b0,final_count,1'b0};
 
     always @* begin
         response_byte_o = 0;
-        digest_offset = has_selection ? 18 : 12;
-        digest_number = 0;
-        digest_byte = 0;
         if (response_code_o == 0) begin
             if (extending) begin
                 // parameterSize=0; TPMS_AUTH_RESPONSE: empty nonce, continue=1,
@@ -87,7 +99,7 @@ module execution_engine_pcr #(
                     default: response_byte_o = 0;
                 endcase
             end else if (response_addr_i < 4)
-                response_byte_o = counter[31-response_addr_i*8 -:8];
+                response_byte_o = counter[{~response_addr_i[1:0],3'b0} +:8];
             else if (response_addr_i == 7)
                 response_byte_o = has_selection ? 1 : 0;
             else if (has_selection && response_addr_i >= 8 && response_addr_i < 14) begin
@@ -99,15 +111,13 @@ module execution_engine_pcr #(
                     13: response_byte_o = returned[23:16];
                     default: response_byte_o = 0;
                 endcase
-            end else if (response_addr_i == digest_offset-1)
+            end else if (response_addr_i == {3'b0,digest_start} - 12'd1)
                 response_byte_o = {4'd0,digest_count};
-            else if (response_addr_i >= digest_offset &&
-                     response_addr_i < digest_offset + digest_count*34) begin
-                digest_number = (response_addr_i-digest_offset)/34;
-                digest_byte = (response_addr_i-digest_offset)%34;
+            else if (response_addr_i[11:9] == 0 && response_addr_i[8:0] >= digest_start &&
+                     digest_offset < 9'd272 && digest_slot < digest_count) begin
                 if (digest_byte == 1) response_byte_o = 32;
                 else if (digest_byte >= 2)
-                    response_byte_o = digests[digest_number][255-(digest_byte-2)*8 -:8];
+                    response_byte_o = digests[digest_slot[2:0]][{digest_lsb_byte,3'b0} +:8];
             end
         end
     end
@@ -212,18 +222,18 @@ module execution_engine_pcr #(
                     if (counter != pcr_update_counter_i) begin
                         counter <= pcr_update_counter_i;
                         returned <= 0; digest_count <= 0; pcr_read_index_o <= 0;
-                    end else if (requested[pcr_read_index_o] && digest_count < 8 && !pcr_read_valid_i) begin
+                    end else if (selected_pcr && !pcr_read_valid_i) begin
                         response_code_o <= 32'h101; state <= RESPOND;
                     end else begin
-                        if (requested[pcr_read_index_o] && digest_count < 8) begin
+                        if (selected_pcr) begin
                             returned[pcr_read_index_o] <= 1;
                             digests[digest_count] <= pcr_read_data_i;
                             digest_count <= digest_count+1'b1;
                         end
                         if (pcr_read_index_o == 23) begin
                             state <= RESPOND;
-                            response_length_o <= (has_selection ? 28 : 22) +
-                                (digest_count + ((requested[23] && digest_count < 8) ? 1 : 0))*34;
+                            response_length_o <= (has_selection ? 12'd28 : 12'd22) +
+                                                 {3'b0,digest_length};
                         end else pcr_read_index_o <= pcr_read_index_o+1'b1;
                     end
                 end

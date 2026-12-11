@@ -29,7 +29,7 @@ module de25_soc_top #(parameter IP_TYPE = `FPGA_IP_TYPE) (
     inout fan_i2c_scl,
     inout fan_i2c_sda
 );
-    wire clock_50, clock_100, clock_locked;
+    wire clock_50, clock_locked;
     wire configuration_reset;
     wire board_reset_n;
     wire tpm_reset_n;
@@ -43,10 +43,10 @@ module de25_soc_top #(parameter IP_TYPE = `FPGA_IP_TYPE) (
         .ninit_done(configuration_reset)
     );
 
-    // Supply the original 50/100 MHz pair from one PLL; cooling keeps raw 50 MHz.
+    // TPM logic uses the compensated 50 MHz PLL output; cooling uses raw 50 MHz.
     de25_clock clocks (
         .clock_i(clock_i), .reset_i(!board_reset_n),
-        .clock_50_o(clock_50), .clock_100_o(clock_100), .locked_o(clock_locked)
+        .clock_50_o(clock_50), .clock_100_o(), .locked_o(clock_locked)
     );
 
     always @(posedge clock_i or negedge board_reset_n) begin
@@ -56,9 +56,9 @@ module de25_soc_top #(parameter IP_TYPE = `FPGA_IP_TYPE) (
             board_release_reg <= {board_release_reg[0], 1'b1};
     end
 
-    // Keep the original TPM reset interface; hold it reset until PLL lock.
-    // Falling-edge release leaves margin to the related 50/100 MHz edges.
-    always @(negedge clock_100 or negedge tpm_reset_n) begin
+    // Hold the TPM in reset until PLL lock. Release on the core falling edge
+    // to give the reset tree half a core cycle before rising-edge consumers.
+    always @(negedge clock_50 or negedge tpm_reset_n) begin
         if (!tpm_reset_n)
             tpm_release_reg <= 2'b00;
         else

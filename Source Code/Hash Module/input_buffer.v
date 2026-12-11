@@ -1,7 +1,7 @@
 // File: input_buffer.v
 // Purpose: Collect input bytes into SHA-256 message blocks.
 // Original author: Kyra Warncke (earliest Git attribution)
-// AI assistance: Codex standardized this header; no implementation change.
+// AI assistance: Codex added fixed-position byte writes for left-aligned message blocks.
 
 // SHA-256 Input Buffer Module
 // Takes an 8-bit input, appends to 512-bit message block
@@ -9,7 +9,7 @@
 // Feeds into padding module
 
 
-module input_buffer(
+module input_buffer #(parameter LEFT_ALIGNED = 0) (
 	input wire			 clk,
 	input	wire			 reset_n,
 	
@@ -30,6 +30,7 @@ module input_buffer(
 	reg [511:0] buffer;
 	reg [6:0] byte_count;
 	reg [63:0] length_count;
+    integer lane;
 	
 	always @(posedge clk or negedge reset_n) begin
 		if (!reset_n) begin
@@ -51,13 +52,20 @@ module input_buffer(
 				length_count <= length_count + 64'd8;
 				
 				if (byte_count == 6'd63) begin
-					block_out <= {buffer[503:0], data_in}; // assign buffer to out, shift message left 8 bits, append new input
+                    block_out <= LEFT_ALIGNED ? {buffer[511:8], data_in} :
+                                                {buffer[503:0], data_in};
 					buffer <= 512'b0;
 					byte_count <= 6'b0;
 					block_valid <= 1'b1;
 				end
 				else begin
-					buffer <= {buffer[503:0], data_in}; // shift message left 8 bits, append new input
+                    if (LEFT_ALIGNED) begin
+                        // Store each byte in its final SHA block position.
+                        for (lane = 0; lane < 63; lane = lane + 1)
+                            if (byte_count == lane)
+                                buffer[511-lane*8 -: 8] <= data_in;
+                    end else
+                        buffer <= {buffer[503:0], data_in};
 					byte_count <= byte_count + 1'b1;
 				end
 			end

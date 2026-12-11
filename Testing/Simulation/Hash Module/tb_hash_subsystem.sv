@@ -31,6 +31,7 @@ module tb_hash_subsystem;
     wire [255:0] pcr_measurement_i=256'h000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f;
     wire pcr_busy_o, pcr_done_o, pcr_error_o, pcr_read_valid_o, busy_o;
     wire [255:0] pcr_read_data_o;
+    wire [31:0] pcr_update_counter_o;
     integer pcr_completions=0;
 
     reg [7:0] rng_hash_msg_data_i=0;

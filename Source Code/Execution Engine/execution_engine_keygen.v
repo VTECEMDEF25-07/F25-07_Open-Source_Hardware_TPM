@@ -50,7 +50,8 @@ module execution_engine_keygen #(
     assign acquire_reply_valid_o = reset_n_i && acquire_reply_reg;
     assign acquire_code_o = acquire_reply_valid_o ? acquire_code_reg : 4'd0;
     assign reserved_o = reset_n_i && reserved_reg;
-    reg [31:0] slot [0:128];
+    // Readers are masked during result writes and during the erase sweep.
+    (* ramstyle = "MLAB, no_rw_check" *) reg [31:0] slot [0:128];
     wire active = state==OPEN || state==START || state==RUN || state==CLOSE;
     wire expired = active && elapsed >= WAIT_LIMIT-1;
     wire bad = source_fault_i || failed || expired;
@@ -75,6 +76,13 @@ module execution_engine_keygen #(
     wire take_ownership = state==RUN && ownership_enable_i && !bad &&
         count==expected_words && !discard;
     wire take_status = state==RUN && (terminal_enable_i || bad);
+    // A single synchronous write port supports both publication and erasure.
+    // The asynchronous protected read retains the consumer's address timing.
+    wire write_result = result_valid && take_result && consistent;
+    wire [7:0] slot_write_address = state==SCRUB ? scrub_index : count;
+    always @(posedge clock_i)
+        if(reset_n_i && (state==SCRUB || write_result))
+            slot[slot_write_address] <= state==SCRUB ? 32'd0 : result_data;
     assign request_ready_o = reset_n_i && ENABLE && state==IDLE;
     assign busy_o = !request_ready_o;
     assign source_open_o = reset_n_i && state==OPEN && !bad;
@@ -124,7 +132,6 @@ module execution_engine_keygen #(
             if(active && bad) begin failed<=1; published<=0; if(outcome==0) outcome<=2; end
             case(state)
                 SCRUB: begin
-                    slot[scrub_index]<=0;
                     published<=0; owned<=0; count<=0;
                     if(scrub_index==128) begin
                         scrub_index<=0;
@@ -145,7 +152,7 @@ module execution_engine_keygen #(
                 RUN: begin
                     if(result_valid && take_result) begin
                         if(!consistent) begin failed<=1; outcome<=4; end
-                        else begin slot[count]<=result_data; count<=count+1'b1; end
+                        else count<=count+1'b1;
                     end
                     if(ownership_ready && take_ownership) owned<=1;
                     if(discard) begin failed<=1; published<=0; end

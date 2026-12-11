@@ -1,7 +1,7 @@
 // File: padding.v
 // Purpose: Pad partial SHA-256 messages and append their lengths.
 // Original author: Kyra Warncke (earliest Git attribution)
-// AI assistance: Codex standardized this header; no implementation change.
+// AI assistance: Codex added left-aligned input support and reduced the saved length block to 64 bits.
 
 // SHA-256 Padding Module
 // Takes 512-bit input of partial data block, numbers of partial bytes, and message length
@@ -9,7 +9,7 @@
 // Appends a 1 and zeros to pad the message to 512 bits
 // Returns block or blocks after padding
 
-module padding(
+module padding #(parameter LEFT_ALIGNED = 0) (
 	input wire			 clk,
 	input wire			 reset_n,
 	
@@ -29,7 +29,8 @@ module padding(
 	wire [511:0] aligned_data;
 	wire [511:0] padding_bit;
 	
-	assign aligned_data = partial_data << ((64 - partial_bytes) * 8); // moves message bytes 
+    assign aligned_data = LEFT_ALIGNED ? partial_data :
+                          partial_data << ((64 - partial_bytes) * 8);
 	assign padding_bit = 512'h80 << ((63 - partial_bytes) * 8);
 	assign busy = pending_length_block;
 	

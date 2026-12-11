@@ -22,7 +22,8 @@ module cfb_block #(parameter KEY_BITS=256) (
         AES_CFB_REQUIRES_128_OR_256 invalid_configuration();
     end endgenerate
     localparam ST_IDLE = 0, ST_EXECUTE = 1, ST_KEY_BUSY = 2, ST_KEY_READY = 3,
-    ST_BLOCK_BUSY = 4, ST_BLOCK_DONE = 5, ST_DONE = 6, ST_RELEASE = 7;
+    ST_BLOCK_BUSY = 4, ST_BLOCK_DONE = 5, ST_DONE = 6, ST_RELEASE = 7,
+    ST_SCRUB = 8;
     reg [3:0] state_r;
     reg [127:0] byte_mask_w;
     reg aes_init_r;
@@ -32,6 +33,7 @@ module cfb_block #(parameter KEY_BITS=256) (
     reg [127:0] aes_feedback_r;
     wire aes_ready_w;
     wire aes_result_valid_w;
+    wire aes_key_scrub_done_w;
     wire [127:0] cipher_stream_block_w;
 
     reg [127:0] data_r;
@@ -70,7 +72,8 @@ module cfb_block #(parameter KEY_BITS=256) (
         .block_i (aes_feedback_r),
         .ready_o (aes_ready_w),
         .result_valid_o (aes_result_valid_w),
-        .block_o (cipher_stream_block_w)
+        .block_o (cipher_stream_block_w),
+        .key_scrub_done_o (aes_key_scrub_done_w)
     );
 
     // Sequential control + execution datapath
@@ -170,16 +173,22 @@ module cfb_block #(parameter KEY_BITS=256) (
                 end
 
                 ST_DONE: begin
-                    // Results are already latched; reset clears the AES round keys.
+                    // Results are latched. Reset invalidates the round keys
+                    // immediately and starts the clocked memory erase.
                     aes_reset_n_reg <= 1'b0;
                     aes_key_r <= 256'b0;
                     aes_feedback_r <= 128'b0;
                     data_r <= 128'b0;
                     data_mask_r <= 128'b0;
                     decrypt_r <= 1'b0;
-                    done_o <= 1'b1;
-                    state_r <= ST_RELEASE;
-                    // wait_o remains high through the result pulse.
+                    state_r <= ST_SCRUB;
+                end
+
+                ST_SCRUB: begin
+                    if (aes_key_scrub_done_w) begin
+                        done_o <= 1'b1;
+                        state_r <= ST_RELEASE;
+                    end
                 end
 
                 ST_RELEASE: begin

@@ -24,21 +24,46 @@ module pcr_registers #(
     input wire [255:0] write_data,
     output reg [31:0] update_counter
 );
-    reg [255:0] bank [0:PCR_COUNT-1];
-    integer i;
+    (* ramstyle = "MLAB, no_rw_check" *) reg [255:0] bank [0:PCR_COUNT-1];
+    reg [PCR_COUNT-1:0] written;
+    reg last_write_valid;
+    reg [INDEX_WIDTH-1:0] last_write_index;
+    reg [255:0] last_write_data;
+    wire write_valid = reset_n && write_enable && write_index < PCR_COUNT;
+    wire extend_valid = reset_n && extend_index < PCR_COUNT;
 
+    // Reset only the validity bits. Unwritten entries return their configured
+    // reset values immediately, so pre-reset contents cannot be observed.
     assign read_valid = reset_n && read_index < PCR_COUNT;
-    assign read_data = read_valid ? bank[read_index] : 256'b0;
-    assign extend_data = reset_n && extend_index < PCR_COUNT ? bank[extend_index] : 256'b0;
+    wire [255:0] read_bank = last_write_valid && read_index == last_write_index ?
+                             last_write_data : bank[read_index];
+    wire [255:0] extend_bank = last_write_valid && extend_index == last_write_index ?
+                               last_write_data : bank[extend_index];
+    assign read_data = !read_valid ? 256'b0 :
+                       written[read_index] ? read_bank : RESET_VALUES[read_index*256 +: 256];
+    assign extend_data = !extend_valid ? 256'b0 :
+                         written[extend_index] ? extend_bank : RESET_VALUES[extend_index*256 +: 256];
+
+    // Both readers see the just-committed digest without relying on the
+    // FPGA memory's behavior when it reads and writes the same address.
+    always @(posedge clk)
+        if (write_valid) begin
+            bank[write_index] <= write_data;
+            last_write_index <= write_index;
+            last_write_data <= write_data;
+        end
 
     always @(posedge clk or negedge reset_n) begin
         if (!reset_n) begin
+            written <= 0;
+            last_write_valid <= 1'b0;
             update_counter <= 0;
-            for (i = 0; i < PCR_COUNT; i = i + 1)
-                bank[i] <= RESET_VALUES[i*256 +: 256];
-        end else if (write_enable && write_index < PCR_COUNT) begin
-            bank[write_index] <= write_data;
-            update_counter <= update_counter + 1'b1;
+        end else begin
+            last_write_valid <= write_valid;
+            if (write_valid) begin
+                written[write_index] <= 1'b1;
+                update_counter <= update_counter + 1'b1;
+            end
         end
     end
 endmodule

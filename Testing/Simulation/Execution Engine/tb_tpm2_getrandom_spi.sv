@@ -12,6 +12,8 @@ always #5 clk100=~clk100;
 TPM_TOP #(.ENABLE_GETRANDOM(ENABLE_RANDOM_TEST), .ENABLE_PCR_EXTEND(ENABLE_EXTEND_TEST),
  .PCR_EXTEND_EMPTY_AUTH_MASK(24'h0000ff), .PCR_EXTEND_LOCALITY_MASK(5'b00001)) dut(.CLOCK_50(clk),.RESET_n(rst),
 .SPI_CLOCK(sck),.SPI_CS_n(cs),.SPI_RST_n(rst),.SPI_MOSI(mosi),.SPI_MISO(miso),.SPI_PIRQ_n(irq));
+// Use a smaller test interval to exercise the source handshake over SPI.
+defparam dut.rng.RESEED_INTERVAL=48'd1;
 reg [7:0] packet[0:511], response[0:511];
 reg passed=0;
 integer engine_hash_starts=0, engine_hash_replies=0;
@@ -77,12 +79,41 @@ end endtask
 reg source_bit=0;
 integer source_mode=0, source_index=0, random_starts=0, random_replies=0, rng_hashes=0;
 wire [31:0] health_repetition, health_samples;
+wire entropy_acquiring;
+integer acquisitions=0;
 generate if(ENABLE_RANDOM_TEST) begin
  assign health_repetition=dut.rng.enabled.health.repetition;
  assign health_samples=dut.rng.enabled.health.samples;
+ assign entropy_acquiring=dut.rng.enabled.acquire_entropy;
  initial force dut.rng.enabled.entropy.sampled_bit = source_bit;
+ reg was_acquiring=0;
+ integer acquisition_cycles=0, accepted_blocks=0;
+ always @(posedge clk) begin
+  if(!rst) begin
+   was_acquiring=0; acquisitions=0; acquisition_cycles=0; accepted_blocks=0;
+  end else if(entropy_acquiring) begin
+   if(!was_acquiring) begin acquisition_cycles=0; accepted_blocks=0; end
+   if(dut.rng.enabled.raw_sample_valid !== (acquisition_cycles>=8))
+    $fatal(1,"Raw source warm-up mismatch at cycle %0d",acquisition_cycles);
+   if(acquisition_cycles==0 && dut.rng.enabled.entropy.sample_count!=0)
+    $fatal(1,"New acquisition retained a partial block");
+   if(dut.rng.enabled.entropy_valid && dut.rng.health_ready && !dut.rng_fault)
+    accepted_blocks=accepted_blocks+1;
+   acquisition_cycles=acquisition_cycles+1;
+   was_acquiring=1;
+  end else begin
+   if(dut.rng.enabled.raw_sample_valid) $fatal(1,"Raw source running outside acquisition");
+   if(was_acquiring && !dut.rng_fault) begin
+    if(accepted_blocks!=(acquisitions==0 ? 3 : 2))
+     $fatal(1,"Unexpected seed/reseed length %0d",accepted_blocks);
+    acquisitions=acquisitions+1;
+   end
+   was_acquiring=0;
+  end
+ end
 end else begin
  assign health_repetition=0; assign health_samples=0;
+ assign entropy_acquiring=0;
 end endgenerate
 always @(negedge clk) begin
  source_index=source_index+1;
@@ -199,7 +230,7 @@ begin
 end endtask
 
 initial begin
- #3; rst=1; #7; rst=0; #200; rst=1; #1000;
+ #3; rst=1; #7; rst=0; #210; rst=1; #1000;
  write_one(16'h0000,8'h02); transfer(1,16'h0000,1);
  if (response[0] !== 8'ha1) $fatal(1,"Locality 0 was not granted");
  if(ENABLE_RANDOM_TEST) getrandom(32,12,16'h8001,32'h100);
@@ -228,10 +259,16 @@ initial begin
   getrandom(32,13,16'h8001,32'h95);
   getrandom(32,12,16'h8002,32'h1e);
   getrandom(32,12,16'h0000,32'h1e);
-  // Real detector observes a stuck sampled source; no forced fault signal.
+  if(acquisitions<2) $fatal(1,"No successful reseed acquisition");
+  // A stopped source must leave the retained detector quiet between requests.
+  source_mode=1;
+  repeat(128) @(negedge clk);
+  if(entropy_acquiring || dut.rng_fault) $fatal(1,"Idle source sampled the stuck pattern");
+  $display("GETRANDOM_ON_DEMAND_ENTROPY_PASS acquisitions=%0d",acquisitions);
+  // The next pending Generate needs a reseed and must detect the stuck source.
   fork
    getrandom(32,12,16'h8001,32'h101);
-   begin wait(dut.random_request); @(negedge clk); source_mode=1; end
+   begin wait(entropy_acquiring); end
   join
   wait(dut.rng.health_fault); repeat(3) @(negedge clk);
   if(health_repetition < 31) $fatal(1,"No real repetition fault");

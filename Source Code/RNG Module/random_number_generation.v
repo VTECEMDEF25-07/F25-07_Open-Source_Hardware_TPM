@@ -1,7 +1,7 @@
 // File: random_number_generation.v
 // Purpose: Implement Hash_DRBG control using an external SHA-256 service.
 // Original author: Jungyeon Won
-// AI assistance: Existing implementation/verification disclosures retained below; Codex standardized this header.
+// AI assistance: Codex revised byte streaming and reused state registers to reduce FPGA area.
 
 // ===========================================================================
 // random_number_generation.v
@@ -117,12 +117,8 @@ module random_number_generation #(
     localparam integer LEN_GEN     = 55;
     localparam integer LEN_UPDATE  = 1 + 55;
 
-    // Message shift register: longest message plus one spare byte (keeps
-    // every zero-fill width below greater than 0).
-    localparam integer MSG_BYTES   = ((LEN_INST > LEN_RESEED) ? LEN_INST
-                                                              : LEN_RESEED) + 1;
-    localparam integer MSG_W       = 8 * MSG_BYTES;
-
+    localparam integer LONGEST_MESSAGE = LEN_INST > LEN_RESEED ? LEN_INST : LEN_RESEED;
+    localparam integer BYTE_INDEX_BITS = $clog2(LONGEST_MESSAGE + 1);
     localparam [31:0]  NO_OF_BITS  = 32'd440;
 
     // -----------------------------------------------------------------------
@@ -150,69 +146,48 @@ module random_number_generation #(
 
     // Temporaries (cleared after use)
     reg [ENT_BITS-1:0] ent_buf;    // oldest block in the top bits used
-    reg [255:0] digest1;           // first half of a Hash_df result
+    reg [255:0] digest_work;       // first Hash_df digest or generation update H
     reg [255:0] out_r;             // generated block, before the state update
-    reg [255:0] h_r;               // H = Hash(0x03 || V)
-    reg [439:0] sum_r;             // V + C
 
     // Hash call engine
     reg             issued;        // message for this state already started
     reg             streaming;     // still sending bytes
-    reg [MSG_W-1:0] msg_sr;        // message, next byte in the top 8 bits
-    reg [9:0]       bytes_left;
-
+    reg [BYTE_INDEX_BITS-1:0] byte_index;
     assign entropy_needed = (state == S_COLLECT);
 
-    // =======================================================================
-    // Message to SEND TO THE HASHING MODULE for the current state
-    // (left-aligned in MSG_W bits, zero filled; only `len` bytes are sent)
-    // =======================================================================
-    wire [7:0] df_counter = (state == S_SEED_V1 || state == S_SEED_C1) ? 8'h01
-                                                                       : 8'h02;
+    // The state and entropy buffers are stable until their hash digest
+    // returns. Read a byte from them directly, advancing only on acceptance.
+    wire seed_v = state == S_SEED_V1 || state == S_SEED_V2;
+    wire seed_c = state == S_SEED_C1 || state == S_SEED_C2;
+    wire in_hash_state = seed_v || seed_c || state == S_GEN_OUT || state == S_GEN_UPD;
+    wire [7:0] df_counter = (state == S_SEED_V1 || state == S_SEED_C1) ? 8'h01 : 8'h02;
+    wire [39:0] df_header = {df_counter, NO_OF_BITS};
+    wire [BYTE_INDEX_BITS-1:0] message_length =
+        seed_v ? (mode_reseed ? LEN_RESEED : LEN_INST) :
+        seed_c ? LEN_C : state == S_GEN_UPD ? LEN_UPDATE : LEN_GEN;
+    wire [BYTE_INDEX_BITS-1:0] bytes_after = message_length - 1'b1 - byte_index;
 
-    // Instantiate: counter || 440 || entropy_input || nonce
-    wire [MSG_W-1:0] msg_inst = {df_counter, NO_OF_BITS,
-                                 ent_buf[SEED_BITS-1:0],
-                                 {(MSG_W - 40 - SEED_BITS){1'b0}}};
-    // Reseed: counter || 440 || 0x01 || V || entropy_input
-    wire [MSG_W-1:0] msg_reseed = {df_counter, NO_OF_BITS, 8'h01, V,
-                                   ent_buf[RESEED_BITS-1:0],
-                                   {(MSG_W - 488 - RESEED_BITS){1'b0}}};
-    // New C: counter || 440 || 0x00 || V
-    wire [MSG_W-1:0] msg_c      = {df_counter, NO_OF_BITS, 8'h00, V,
-                                   {(MSG_W - 488){1'b0}}};
-    // Generate output (Hashgen, one block): V
-    wire [MSG_W-1:0] msg_gen    = {V, {(MSG_W - 440){1'b0}}};
-    // Generate state update: 0x03 || V
-    wire [MSG_W-1:0] msg_update = {8'h03, V, {(MSG_W - 448){1'b0}}};
-
-    reg [MSG_W-1:0] msg_sel;
-    reg [9:0]       len_sel;
-    always @(*) begin
-        case (state)
-            S_SEED_V1, S_SEED_V2: begin
-                msg_sel = mode_reseed ? msg_reseed : msg_inst;
-                len_sel = mode_reseed ? LEN_RESEED : LEN_INST;
-            end
-            S_SEED_C1, S_SEED_C2: begin msg_sel = msg_c;      len_sel = LEN_C;      end
-            S_GEN_OUT:            begin msg_sel = msg_gen;    len_sel = LEN_GEN;    end
-            S_GEN_UPD:            begin msg_sel = msg_update; len_sel = LEN_UPDATE; end
-            default:              begin msg_sel = {MSG_W{1'b0}}; len_sel = 10'd0;   end
-        endcase
+    // V is at the tail except during reseed, where the entropy follows it.
+    wire [5:0] v_byte_from_lsb = seed_v && mode_reseed ?
+                                 bytes_after - RESEED_BITS/8 : bytes_after;
+    reg [7:0] message_byte;
+    always @* begin
+        if ((seed_v || seed_c) && byte_index < 5)
+            message_byte = df_header[39-byte_index[2:0]*8 -: 8];
+        else if (seed_v && (!mode_reseed || byte_index >= LEN_C))
+            message_byte = ent_buf[bytes_after*8 +: 8];
+        else if ((seed_v || seed_c) && byte_index == 5)
+            message_byte = seed_v ? 8'h01 : 8'h00;
+        else if (state == S_GEN_UPD && byte_index == 0)
+            message_byte = 8'h03;
+        else
+            message_byte = V[v_byte_from_lsb*8 +: 8];
     end
 
-    wire in_hash_state = (state == S_SEED_V1) || (state == S_SEED_V2) ||
-                         (state == S_SEED_C1) || (state == S_SEED_C2) ||
-                         (state == S_GEN_OUT) || (state == S_GEN_UPD);
-
-    // =======================================================================
-    // SEND TO THE HASHING MODULE
-    // =======================================================================
-    assign hash_msg_data  = msg_sr[MSG_W-1 -: 8];
+    assign hash_msg_data  = streaming ? message_byte : 8'd0;
     assign hash_msg_valid = streaming;
-    assign hash_msg_last  = streaming && (bytes_left == 10'd1);
-    wire   hash_msg_fire  = hash_msg_valid && hash_msg_ready;
-
+    assign hash_msg_last  = streaming && bytes_after == 0;
+    wire hash_msg_fire = streaming && hash_msg_ready;
     // Digest for the message we sent (only accepted after the last byte)
     wire   digest_back    = issued && !streaming && hash_digest_valid;
 
@@ -229,14 +204,11 @@ module random_number_generation #(
             reseed_counter <= 48'd0;
             instantiated   <= 1'b0;
             ent_buf        <= {ENT_BITS{1'b0}};
-            digest1        <= 256'd0;
+            digest_work    <= 256'd0;
             out_r          <= 256'd0;
-            h_r            <= 256'd0;
-            sum_r          <= 440'd0;
             issued         <= 1'b0;
             streaming      <= 1'b0;
-            msg_sr         <= {MSG_W{1'b0}};
-            bytes_left     <= 10'd0;
+            byte_index     <= 0;
             random_output  <= 256'd0;
             random_valid   <= 1'b0;
         end else begin
@@ -249,8 +221,7 @@ module random_number_generation #(
             // HASHING MODULE for this state.
             // ---------------------------------------------------------------
             if (in_hash_state && !issued) begin
-                msg_sr     <= msg_sel;
-                bytes_left <= len_sel;
+                byte_index <= 0;
                 streaming  <= 1'b1;
                 issued     <= 1'b1;
             end
@@ -259,9 +230,8 @@ module random_number_generation #(
             // SEND TO THE HASHING MODULE: one byte per accepted handshake
             // ---------------------------------------------------------------
             if (hash_msg_fire) begin
-                msg_sr     <= {msg_sr[MSG_W-9:0], 8'h00};
-                bytes_left <= bytes_left - 10'd1;
-                if (bytes_left == 10'd1)
+                byte_index <= byte_index + 1'b1;
+                if (hash_msg_last)
                     streaming <= 1'b0;     // last byte sent; await digest
             end
 
@@ -285,13 +255,13 @@ module random_number_generation #(
             // Hash_df -> V   (Instantiate 10.1.1.2 / Reseed 10.1.1.3)
             // ---------------------------------------------------------------
             S_SEED_V1: if (digest_back) begin
-                digest1 <= hash_digest;
+                digest_work <= hash_digest;
                 state   <= S_SEED_V2;
             end
 
             S_SEED_V2: if (digest_back) begin
-                V       <= {digest1, hash_digest[255:72]};
-                digest1 <= 256'd0;
+                V       <= {digest_work, hash_digest[255:72]};
+                digest_work <= 256'd0;
                 ent_buf <= {ENT_BITS{1'b0}};   // entropy consumed, erase it
                 state   <= S_SEED_C1;
             end
@@ -300,13 +270,13 @@ module random_number_generation #(
             // Hash_df -> C = Hash_df(0x00 || V, 440)
             // ---------------------------------------------------------------
             S_SEED_C1: if (digest_back) begin
-                digest1 <= hash_digest;
+                digest_work <= hash_digest;
                 state   <= S_SEED_C2;
             end
 
             S_SEED_C2: if (digest_back) begin
-                C              <= {digest1, hash_digest[255:72]};
-                digest1        <= 256'd0;
+                C              <= {digest_work, hash_digest[255:72]};
+                digest_work    <= 256'd0;
                 reseed_counter <= 48'd1;
                 instantiated   <= 1'b1;
                 // A reseed is only ever started by a generate request, so
@@ -339,25 +309,24 @@ module random_number_generation #(
             end
 
             S_GEN_UPD: if (digest_back) begin
-                h_r   <= hash_digest;              // H = Hash(0x03 || V)
+                digest_work <= hash_digest;        // H = Hash(0x03 || V)
                 state <= S_ADD1;
             end
 
             // V = (V + H + C + reseed_counter) mod 2^440, split over two
-            // cycles so each step is a single 440-bit add.
+            // cycles. Both hash messages have finished, so V can hold the partial sum.
             S_ADD1: begin
-                sum_r <= V + C;
+                V <= V + C;
                 state <= S_ADD2;
             end
 
             S_ADD2: begin
-                V              <= sum_r + {184'd0, h_r} + {392'd0, reseed_counter};
+                V              <= V + {184'd0, digest_work} + {392'd0, reseed_counter};
                 reseed_counter <= reseed_counter + 48'd1;
                 random_output  <= out_r;
                 random_valid   <= 1'b1;
                 out_r          <= 256'd0;
-                h_r            <= 256'd0;
-                sum_r          <= 440'd0;
+                digest_work    <= 256'd0;
                 state          <= S_IDLE;
             end
 

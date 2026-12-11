@@ -54,9 +54,10 @@ module aes_key_mem(
                    input wire            keylen,
                    input wire            init,
 
-                   input wire    [3 : 0] round,
+                   input wire    [3 : 0] round, // synchronous read address
                    output wire [127 : 0] round_key,
                    output wire           ready,
+                   output wire           scrub_done,
 
 
                    output wire [31 : 0]  sboxw,
@@ -82,16 +83,23 @@ module aes_key_mem(
   //----------------------------------------------------------------
   // Registers.
   //----------------------------------------------------------------
-  reg [127 : 0] key_mem [0 : 14];
+  (* ramstyle = "no_rw_check", ram_style = "block" *)
+  reg [127 : 0] key_mem [0 : 15];
   reg [127 : 0] key_mem_new;
   reg           key_mem_we;
+  reg [15 : 0]  key_mem_valid;
+  reg [127 : 0] key_mem_read;
+  reg           key_mem_read_valid;
+  reg [3 : 0]   scrub_addr = 4'h0;
+  reg           scrub_pending = 1'b1;
+  reg           reset_request;
+  reg           reset_seen = 1'b0;
 
   reg [127 : 0] prev_key0_reg;
   reg [127 : 0] prev_key0_new;
   reg           prev_key0_we;
 
   reg [127 : 0] prev_key1_reg;
-  reg [127 : 0] prev_key1_new;
   reg           prev_key1_we;
 
   reg [3 : 0] round_ctr_reg;
@@ -120,14 +128,21 @@ module aes_key_mem(
   //----------------------------------------------------------------
   reg [31 : 0]  tmp_sboxw;
   reg           round_key_update;
-  reg [127 : 0] tmp_round_key;
+  wire          new_schedule = reset_n && init && (key_mem_ctrl_reg == CTRL_IDLE);
+  wire          scrub_start = new_schedule || (reset_request && !reset_seen);
+  wire          write_key = reset_n && key_mem_we;
+  wire          scrub_step = scrub_pending && !scrub_start && !write_key;
+  wire          scrub_write = scrub_step && !key_mem_valid[scrub_addr];
+  wire [3 : 0]  write_addr = write_key ? round_ctr_reg : scrub_addr;
+  wire [127 : 0] write_data = write_key ? key_mem_new : 128'h0;
 
 
   //----------------------------------------------------------------
   // Concurrent assignments for ports.
   //----------------------------------------------------------------
-  assign round_key = tmp_round_key;
+  assign round_key = key_mem_read_valid ? key_mem_read : 128'h0;
   assign ready     = ready_reg;
+  assign scrub_done = !scrub_pending && !scrub_start;
   assign sboxw     = tmp_sboxw;
 
 
@@ -140,13 +155,8 @@ module aes_key_mem(
   //----------------------------------------------------------------
   always @ (posedge clk or negedge reset_n)
     begin: reg_update
-      integer i;
-
       if (!reset_n)
         begin
-          for (i = 0 ; i <= AES_256_NUM_ROUNDS ; i = i + 1)
-            key_mem [i] <= 128'h0;
-
           ready_reg        <= 1'b1;
           rcon_reg         <= 8'h0;
           round_ctr_reg    <= 4'h0;
@@ -165,14 +175,11 @@ module aes_key_mem(
           if (round_ctr_we)
             round_ctr_reg <= round_ctr_new;
 
-          if (key_mem_we)
-            key_mem[round_ctr_reg] <= key_mem_new;
-
           if (prev_key0_we)
             prev_key0_reg <= prev_key0_new;
 
           if (prev_key1_we)
-            prev_key1_reg <= prev_key1_new;
+            prev_key1_reg <= key_mem_new;
 
           if (key_mem_ctrl_we)
             key_mem_ctrl_reg <= key_mem_ctrl_new;
@@ -181,14 +188,60 @@ module aes_key_mem(
 
 
   //----------------------------------------------------------------
-  // key_mem_read
-  //
-  // Combinational read port for the key memory.
+  // Keep the synchronous memory free of asynchronous resets so it maps
+  // to block RAM. The datapaths request each key a cycle before using it.
+  // They do not consume keys while the schedule is being written.
   //----------------------------------------------------------------
-  always @*
-    begin : key_mem_read
-      tmp_round_key = key_mem[round];
-    end // key_mem_read
+  always @(posedge clk)
+    begin
+      if (write_key || scrub_write)
+        key_mem[write_addr] <= write_data;
+      key_mem_read <= key_mem[round];
+    end
+
+  // Invalidate old keys immediately on reset or rekey.
+  always @(posedge clk or negedge reset_n)
+    begin
+      if (!reset_n)
+        begin
+          key_mem_valid <= 16'h0;
+          key_mem_read_valid <= 1'b0;
+          reset_request <= 1'b1;
+        end
+      else
+        begin
+          reset_request <= 1'b0;
+          if (new_schedule)
+            begin
+              key_mem_valid <= 16'h0;
+              key_mem_read_valid <= 1'b0;
+            end
+          else
+            begin
+              key_mem_read_valid <= key_mem_valid[round];
+              if (key_mem_we)
+                key_mem_valid[round_ctr_reg] <= 1'b1;
+            end
+        end
+    end
+
+  // Continue clocked erasure even when the CFB worker holds reset low.
+  // During rekey, expansion writes take precedence and replace old data.
+  always @(posedge clk)
+    begin
+      reset_seen <= reset_request;
+      if (scrub_start)
+        begin
+          scrub_addr <= 4'h0;
+          scrub_pending <= 1'b1;
+        end
+      else if (scrub_step)
+        begin
+          scrub_addr <= scrub_addr + 1'b1;
+          if (scrub_addr == 4'hf)
+            scrub_pending <= 1'b0;
+        end
+    end
 
 
   //----------------------------------------------------------------
@@ -198,119 +251,72 @@ module aes_key_mem(
   //----------------------------------------------------------------
   always @*
     begin: round_key_gen
-      reg [31 : 0] w0, w1, w2, w3, w4, w5, w6, w7;
+      reg [127 : 0] base_key;
+      reg [31 : 0] w0, w1, w2, w3;
       reg [31 : 0] k0, k1, k2, k3;
-      reg [31 : 0] rconw, rotstw, tw, trw;
+      reg [31 : 0] schedule_word;
+      reg          unrotated_subword;
 
       // Default assignments.
       key_mem_new   = 128'h0;
       key_mem_we    = 1'b0;
       prev_key0_new = 128'h0;
       prev_key0_we  = 1'b0;
-      prev_key1_new = 128'h0;
       prev_key1_we  = 1'b0;
-
-      k0 = 32'h0;
-      k1 = 32'h0;
-      k2 = 32'h0;
-      k3 = 32'h0;
 
       rcon_set   = 1'b1;
       rcon_next  = 1'b0;
 
-      // Extract words and calculate intermediate values.
-      // Perform rotation of sbox word etc.
-      w0 = prev_key0_reg[127 : 096];
-      w1 = prev_key0_reg[095 : 064];
-      w2 = prev_key0_reg[063 : 032];
-      w3 = prev_key0_reg[031 : 000];
-
-      w4 = prev_key1_reg[127 : 096];
-      w5 = prev_key1_reg[095 : 064];
-      w6 = prev_key1_reg[063 : 032];
-      w7 = prev_key1_reg[031 : 000];
-
-      rconw = {rcon_reg, 24'h0};
-      tmp_sboxw = w7;
-      rotstw = {new_sboxw[23 : 00], new_sboxw[31 : 24]};
-      trw = rotstw ^ rconw;
-      tw = new_sboxw;
+      // AES-128 combines the previous half with RotWord/SubWord/Rcon.
+      // AES-256 combines the older half with the transformed newest word,
+      // alternating the rotation/Rcon step and plain SubWord.
+      base_key = keylen == AES_256_BIT_KEY ? prev_key0_reg : prev_key1_reg;
+      {w0, w1, w2, w3} = base_key;
+      tmp_sboxw = prev_key1_reg[31 : 0];
+      unrotated_subword = (keylen == AES_256_BIT_KEY) && round_ctr_reg[0];
+      schedule_word = unrotated_subword ? new_sboxw :
+                      {new_sboxw[23 : 0], new_sboxw[31 : 24]} ^ {rcon_reg, 24'h0};
+      k0 = w0 ^ schedule_word;
+      k1 = w1 ^ k0;
+      k2 = w2 ^ k1;
+      k3 = w3 ^ k2;
 
       // Generate the specific round keys.
       if (round_key_update)
         begin
           rcon_set   = 1'b0;
           key_mem_we = 1'b1;
-          case (keylen)
-            AES_128_BIT_KEY:
+          if (round_ctr_reg == 0)
+            begin
+              key_mem_new = key[255 : 128];
+              if (keylen == AES_256_BIT_KEY)
+                begin
+                  prev_key0_new = key[255 : 128];
+                  prev_key0_we = 1'b1;
+                end
+              else
+                begin
+                  prev_key1_we = 1'b1;
+                  rcon_next = 1'b1;
+                end
+            end
+          else if ((keylen == AES_256_BIT_KEY) && (round_ctr_reg == 1))
+            begin
+              key_mem_new = key[127 : 0];
+              prev_key1_we = 1'b1;
+              rcon_next = 1'b1;
+            end
+          else
+            begin
+              key_mem_new = {k0, k1, k2, k3};
+              prev_key1_we = 1'b1;
+              rcon_next = (keylen == AES_128_BIT_KEY) || unrotated_subword;
+              if (keylen == AES_256_BIT_KEY)
               begin
-                if (round_ctr_reg == 0)
-                  begin
-                    key_mem_new   = key[255 : 128];
-                    prev_key1_new = key[255 : 128];
-                    prev_key1_we  = 1'b1;
-                    rcon_next     = 1'b1;
-                  end
-                else
-                  begin
-                    k0 = w4 ^ trw;
-                    k1 = w5 ^ w4 ^ trw;
-                    k2 = w6 ^ w5 ^ w4 ^ trw;
-                    k3 = w7 ^ w6 ^ w5 ^ w4 ^ trw;
-
-                    key_mem_new   = {k0, k1, k2, k3};
-                    prev_key1_new = {k0, k1, k2, k3};
-                    prev_key1_we  = 1'b1;
-                    rcon_next     = 1'b1;
-                  end
+                prev_key0_new = prev_key1_reg;
+                prev_key0_we  = 1'b1;
               end
-
-            AES_256_BIT_KEY:
-              begin
-                if (round_ctr_reg == 0)
-                  begin
-                    key_mem_new   = key[255 : 128];
-                    prev_key0_new = key[255 : 128];
-                    prev_key0_we  = 1'b1;
-                  end
-                else if (round_ctr_reg == 1)
-                  begin
-                    key_mem_new   = key[127 : 0];
-                    prev_key1_new = key[127 : 0];
-                    prev_key1_we  = 1'b1;
-                    rcon_next     = 1'b1;
-                  end
-                else
-                  begin
-                    if (round_ctr_reg[0] == 0)
-                      begin
-                        k0 = w0 ^ trw;
-                        k1 = w1 ^ w0 ^ trw;
-                        k2 = w2 ^ w1 ^ w0 ^ trw;
-                        k3 = w3 ^ w2 ^ w1 ^ w0 ^ trw;
-                      end
-                    else
-                      begin
-                        k0 = w0 ^ tw;
-                        k1 = w1 ^ w0 ^ tw;
-                        k2 = w2 ^ w1 ^ w0 ^ tw;
-                        k3 = w3 ^ w2 ^ w1 ^ w0 ^ tw;
-                        rcon_next = 1'b1;
-                      end
-
-                    // Store the generated round keys.
-                    key_mem_new   = {k0, k1, k2, k3};
-                    prev_key1_new = {k0, k1, k2, k3};
-                    prev_key1_we  = 1'b1;
-                    prev_key0_new = prev_key1_reg;
-                    prev_key0_we  = 1'b1;
-                  end
-              end
-
-            default:
-              begin
-              end
-          endcase // case (keylen)
+            end
         end
     end // round_key_gen
 

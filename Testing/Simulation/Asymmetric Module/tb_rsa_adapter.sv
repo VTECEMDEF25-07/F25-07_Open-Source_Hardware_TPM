@@ -18,9 +18,19 @@ module tb_rsa_adapter #(parameter TEST_CASE=0, IP_TYPE=0);
     wire [3:0] code; wire [31:0] dout,cid;
     wire [1:0] at; wire [7:0] aw, address;
     reg [31:0] fixture[0:128], slot[0:130];
-    reg [2047:0] vectors[0:3];
+    reg [2047:0] vectors[0:3], expected_d[0:0];
+    integer checked_d=0, checked_n=0;
     reg [2047:0] observed, expected_result, representative;
-    reg [31:0] tracked_ram[0:511];
+    reg [31:0] tracked_ram[0:511], tracked_result[0:63];
+    reg [31:0] tracked_n[0:63],tracked_base[0:63],tracked_exp[0:63],tracked_acc[0:63],tracked_temp[0:63];
+    // Observe actual wrapper writes on both backends, including reset sweeps.
+    always @(posedge clk) if(dut.enabled.child_reset_n)begin
+        if(dut.enabled.arithmetic.modulus.write_en_i) tracked_n[dut.enabled.arithmetic.modulus.write_address_i]=dut.enabled.arithmetic.modulus.write_data_i;
+        if(dut.enabled.arithmetic.representative.write_en_i) tracked_base[dut.enabled.arithmetic.representative.write_address_i]=dut.enabled.arithmetic.representative.write_data_i;
+        if(dut.enabled.arithmetic.exponent.write_en_i) tracked_exp[dut.enabled.arithmetic.exponent.write_address_i]=dut.enabled.arithmetic.exponent.write_data_i;
+        if(dut.enabled.arithmetic.accumulator.write_en_i) tracked_acc[dut.enabled.arithmetic.accumulator.write_address_i]=dut.enabled.arithmetic.accumulator.write_data_i;
+        if(dut.enabled.arithmetic.scratch.write_en_i) tracked_temp[dut.enabled.arithmetic.scratch.write_address_i]=dut.enabled.arithmetic.scratch.write_data_i;
+    end
     reg [31:0] random_reg=32'h73a8d2e1;
     integer cycles=0, checks=0, launches=0, derivations=0;
     reg stall=1, inject_error=0;
@@ -56,11 +66,26 @@ module tb_rsa_adapter #(parameter TEST_CASE=0, IP_TYPE=0);
             random_reg<={random_reg[30:0],random_reg[31]^random_reg[21]^random_reg[1]^random_reg[0]};
             if(dut.enabled.state_reg==8)launches<=launches+1;
             if(dut.enabled.state_reg==6 && dut.enabled.pair_ready)derivations<=derivations+1;
+            if(TEST_CASE==0 && dut.enabled.load_d) begin
+                if(dut.enabled.pair_index!==checked_d[5:0] ||
+                   dut.enabled.pair_word!==expected_d[0][checked_d*32 +: 32])
+                    $fatal(1,"canonical private exponent word %0d",checked_d);
+                checked_d<=checked_d+1;
+            end
+            if(TEST_CASE==0 && dut.enabled.pair_n_valid && dut.enabled.transfer_pair_word) begin
+                if(dut.enabled.pair_index!==checked_n[5:0] ||
+                   dut.enabled.pair_word!==fixture[63-checked_n])
+                    $fatal(1,"derived modulus word %0d",checked_n);
+                checked_n<=checked_n+1;
+            end
+            if(dut.enabled.factor_request && dut.enabled.transfer_pair_word && (!reserved || address<65 || address>128))
+                $fatal(1,"factor read escaped its lease or component");
             if(address>128)$fatal(1,"private address escaped slot bounds");
             if(!rv && dout!==0)$fatal(1,"result visible outside publication");
             if(rv && !reserved)$fatal(1,"result without lease");
             if(cv && code==0 && !reserved)$fatal(1,"success lost terminal ownership");
             if(slot[129]!==32'hcafef00d || slot[130]!==32'hace51234)$fatal(1,"slot guards changed");
+            if(dut.enabled.result_write) tracked_result[dut.enabled.index_reg[5:0]]=dut.enabled.result_word;
             if(dut.enabled.protected_derivation.ram_write_en)
                 tracked_ram[dut.enabled.protected_derivation.ram_write_address]=dut.enabled.protected_derivation.ram_write_data;
             if(cycles>0 && cycles%1000000==0)begin
@@ -70,20 +95,17 @@ module tb_rsa_adapter #(parameter TEST_CASE=0, IP_TYPE=0);
     end
     task tick; @(posedge clk);#1; endtask
     task check_clean;
-        if((dut.enabled.modulus_reg|dut.enabled.representative_reg|dut.enabled.exponent_reg|
-            dut.enabled.p_reg|dut.enabled.q_reg|dut.enabled.public_exponent_reg)!==0)
-            $fatal(1,"adapter key/operand copy survived cleanup");
-        if(dut.enabled.arithmetic.result_o!==0 ||
-           dut.enabled.arithmetic.modexp_engine.exponent_reg!==0 ||
-           dut.enabled.arithmetic.modexp_engine.base_reg!==0 ||
-           dut.enabled.arithmetic.modexp_engine.n_reg!==0 ||
-           dut.enabled.arithmetic.modexp_engine.montgomery_core.a_reg!==0 ||
-           dut.enabled.arithmetic.modexp_engine.montgomery_core.b_reg!==0 ||
-           dut.enabled.arithmetic.modexp_engine.montgomery_core.n_reg!==0 ||
-           dut.enabled.arithmetic.modexp_engine.montgomery_core.t_reg!==0 ||
-           dut.enabled.arithmetic.modexp_engine.montgomery_core.intermediate_reg!==0 ||
-           dut.enabled.arithmetic.modexp_engine.montgomery_core.result_o!==0)
-            $fatal(1,"arithmetic key/operand/result survived cleanup");
+        if((dut.enabled.pair_word|dut.enabled.public_exponent_reg)!==0)
+            $fatal(1,"adapter key copy survived cleanup");
+        if((dut.enabled.arithmetic.n_q | dut.enabled.arithmetic.base_q | dut.enabled.arithmetic.acc_q |
+            dut.enabled.arithmetic.exp_q | dut.enabled.arithmetic.temp_q | dut.enabled.arithmetic.product |
+            dut.enabled.arithmetic.factor | dut.enabled.arithmetic.digit | dut.enabled.arithmetic.nprime |
+            dut.enabled.arithmetic.n0 | dut.enabled.arithmetic.pipe_temp1 | dut.enabled.arithmetic.pipe_temp2)!==0)
+            $fatal(1,"arithmetic private latch survived cleanup");
+        for(integer j=0;j<64;j++)begin
+            if((tracked_n[j]|tracked_base[j]|tracked_exp[j]|tracked_acc[j]|tracked_temp[j])!==0)
+                $fatal(1,"arithmetic operand RAM survived cleanup %0d",j);
+        end
         if(dut.enabled.protected_derivation.private_d_reg!==0 ||
            dut.enabled.protected_derivation.ram_read_data!==0 ||
            dut.enabled.protected_derivation.mult_product!==0)
@@ -94,7 +116,10 @@ module tb_rsa_adapter #(parameter TEST_CASE=0, IP_TYPE=0);
         @(negedge clk);rst=0;req=0;iv=0;rr=0;ca=0;il=0;
         #1;if(rq || ir || rv || cv || av || cr || dout!==0)$fatal(1,"reset visibility");
         repeat(3)tick();@(negedge clk);rst=1;wait(rq);#1;
-        check_clean();if(reserved || cv || rv)$fatal(1,"reset stale lease/result");
+        check_clean();
+        for(integer j=0;j<64;j++)if(tracked_result[j]!==0)$fatal(1,"reset result RAM word %0d",j);
+        if(dut.enabled.result_q!==0)$fatal(1,"reset result latch");
+        if(reserved || cv || rv)$fatal(1,"reset stale lease/result");
         for(integer j=0;j<129;j++)slot[j]=fixture[j];
         live=1;kind=2;words=129;allow=1;op=0;id=32'h12345678;
     endtask
@@ -118,7 +143,8 @@ module tb_rsa_adapter #(parameter TEST_CASE=0, IP_TYPE=0);
         check_clean();
         repeat(17)begin tick();if(!cv || code!==expected_code || cid!==expected_id)$fatal(1,"held terminal changed");end
         @(negedge clk);ca=1;tick();@(negedge clk);ca=0;wait(rq);#1;
-        if(reserved || cv || dut.enabled.result_reg!==0)$fatal(1,"terminal release/erasure");
+        for(integer j=0;j<64;j++)if(tracked_result[j]!==0)$fatal(1,"result RAM survived release %0d",j);
+        if(reserved || cv || dut.enabled.result_q!==0)$fatal(1,"terminal release/erasure");
         checks=checks+1;
     endtask
     task receive_result(input [2047:0] expected_value);
@@ -137,6 +163,7 @@ module tb_rsa_adapter #(parameter TEST_CASE=0, IP_TYPE=0);
     endtask
     initial begin
         $readmemh("slot.hex",fixture);$readmemh("rsa_vectors.hex",vectors);
+        if(TEST_CASE==0) $readmemh("canonical_d.hex",expected_d);
         slot[129]=32'hcafef00d;slot[130]=32'hace51234;
         reset_all();
         if(TEST_CASE==0)begin
@@ -198,7 +225,51 @@ module tb_rsa_adapter #(parameter TEST_CASE=0, IP_TYPE=0);
             wait(rq);if(cv || reserved)$fatal(1,"terminal expiry did not abandon");
             id=32'h12345678;launch(1);accept_terminal(9);
             checks=checks+1;
+        end else if(TEST_CASE==4)begin
+            // Abort across conversion, both MAC passes, reduction, result copy
+            // and its erase pass. Each reset must sweep every bank before reuse.
+            for(integer phase=0;phase<13;phase++)begin
+                reset_all(); launch(phase>=9); send_operand(vectors[0]);
+                case(phase)
+                    0: wait(dut.enabled.arithmetic.state==3);
+                    1: wait(dut.enabled.arithmetic.state==7);
+                    2: wait(dut.enabled.arithmetic.state==13 && dut.enabled.arithmetic.issued==32);
+                    3: wait(dut.enabled.arithmetic.state==17);
+                    4: wait(dut.enabled.arithmetic.state==18 && dut.enabled.arithmetic.issued==32);
+                    5: wait(dut.enabled.arithmetic.state==21);
+                    6: wait(dut.enabled.arithmetic.state==9 && dut.enabled.arithmetic.operation==2);
+                    7: wait(dut.enabled.state_reg==15 && dut.enabled.index_reg==32);
+                    8: begin
+                        wait(rv); @(negedge clk); live=0; #1;
+                        if(rv || dout!==0)$fatal(1,"lost slot exposed result");
+                        wait(dut.enabled.state_reg==16 && dut.enabled.index_reg==32);
+                    end
+                    9: wait(dut.enabled.factor_request && dut.enabled.pair_index==33);
+                    10,11: begin
+                        reg [31:0] held;
+                        if(phase==10) wait(dut.enabled.pair_d_valid && dut.enabled.pair_index==31);
+                        else wait(dut.enabled.pair_n_valid && dut.enabled.pair_index==31);
+                        @(negedge clk); held=dut.enabled.pair_word;
+                        force dut.enabled.transfer_pair_word=1'b0;
+                        repeat(7) begin
+                            tick();
+                            if(dut.enabled.pair_word!==held || dut.enabled.pair_index!=31)
+                                $fatal(1,"stalled protected word changed");
+                        end
+                        release dut.enabled.transfer_pair_word;
+                    end
+                    12: begin
+                        wait(dut.enabled.load_d && dut.enabled.pair_index==31);
+                        @(negedge clk);live=0;#1;
+                        if(dut.enabled.load_d || address!=0 || rv || dout!==0)
+                            $fatal(1,"lost lease allowed protected handoff");
+                        wait(dut.enabled.state_reg==16);
+                    end
+                endcase
+                reset_all();checks=checks+1;
+            end
         end
+        if(TEST_CASE==0 && (checked_d!=64 || checked_n!=64)) $fatal(1,"missing protected output words");
         $display("RSA_ADAPTER_PASS case=%0d backend=%0d checks=%0d cycles=%0d",TEST_CASE,IP_TYPE,checks,cycles);$finish;
     end
     initial begin #(64'd3000000000);$fatal(1,"adapter test deadline");end

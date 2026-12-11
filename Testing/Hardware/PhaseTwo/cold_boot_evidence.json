@@ -1,0 +1,236 @@
+{
+  "source_commit": "5e6334d53231d9c2ba31d21e7c4dfca52e4cabf1",
+  "device": "A5ED013BB32AE4SCS",
+  "flash": "MT25QU128 AS x4",
+  "sof_sha256": "58d87190ca04fcb3b2c6b9dfce58394dee5cd4be66121dbfcd9a41e9f0770b1b",
+  "jic_sha256": "6571a18f3cffcd9f8d9dcab090e0847498820698d30f42c89ec7303c0a13273e",
+  "flash_programmer_trace": [
+    "Info (19094): Erasing flash chip select 0 at device index 1",
+    "Info (19096): Programming flash chip select 0 at device index 1",
+    "Info (19097): Verifying flash chip select 0 at device index 1",
+    "Info (209011): Successfully performed operation(s)"
+  ],
+  "flash_log_sha256": "bbc19d40bd6323c8330b579b98ad9b98273e9f7f75a00fbe2bb65db4918b86ed",
+  "power_cycle": "Operator confirmed board power off/on; no intervening SOF download.",
+  "cold_boot_jtag_rsa2048": {
+    "trace": [
+      "kat state=2 probe=d2520900",
+      "kat state=5 probe=d2550940",
+      "kat state=9 probe=d2590b00",
+      "DE25_PHASE_TWO_PASS kat"
+    ],
+    "log_sha256": "e0bb55399a02f4ae98f5b60213d8d015455f3f0f5a2aad01f6d6d54f00458529"
+  },
+  "cold_boot_external_spi": [
+    {
+      "utc": "2026-12-11T15:56:20.740596+00:00",
+      "requested_adapter_serial": "FTA6H280",
+      "spi_mode": 0,
+      "spi_hz": 15000000,
+      "expected_sof_sha256": "58d87190ca04fcb3b2c6b9dfce58394dee5cd4be66121dbfcd9a41e9f0770b1b",
+      "tester_sha256": "215747aa4f12723bdbaae541bfd89bf9fe97c3e13dedbafdc70389e1fac06f7f",
+      "suite": "aes-256-cfb128-kat",
+      "checks": {
+        "transport": {
+          "did_vid_wire": "37305456",
+          "locality0_access": "0xa1"
+        },
+        "startup": {
+          "type": "TPM_SU_CLEAR"
+        },
+        "aes-open": {
+          "exit_code": 0,
+          "output": [
+            "aes-open state=11 probe=d25b0540",
+            "DE25_PHASE_TWO_AES_FIXTURE_HELD"
+          ]
+        },
+        "encrypt": {
+          "bytes": 32,
+          "data": "dc7e84bfda79164b7ecd8486985d386039ffed143b28b1c832113c6331e5407b",
+          "iv_out": "39ffed143b28b1c832113c6331e5407b"
+        },
+        "decrypt": {
+          "bytes": 32,
+          "data": "6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e51",
+          "iv_out": "39ffed143b28b1c832113c6331e5407b"
+        },
+        "max_payload": {
+          "encrypt": {
+            "data_bytes": 1024,
+            "response_bytes": 1063,
+            "sha256": "4c707557bf336c81a9eb693e33291007ece642568034fe9e092c61656d28ebb1",
+            "iv_out": "fe39797e3af0a947cc1f117c0a08e019"
+          },
+          "decrypt": {
+            "data_bytes": 1024,
+            "response_bytes": 1063,
+            "sha256": "1f6597282a4807ec6e8ee962f7c83f784ea5f7a09cf65288746de357f0bcc72d",
+            "iv_out": "fe39797e3af0a947cc1f117c0a08e019"
+          }
+        },
+        "aes-close": {
+          "exit_code": 0,
+          "output": [
+            "aes-close state=9 probe=d2590500",
+            "DE25_PHASE_TWO_PASS aes-close"
+          ]
+        }
+      },
+      "adapter": {
+        "description": "C232HM-DDHSL-0",
+        "serial": "FTA6H280"
+      },
+      "result": "PASS",
+      "original_report_sha256": "cff9517a673331e041a05b68584f1e8a70031347edf395a9603034828e17e5e7"
+    },
+    {
+      "utc": "2026-12-11T15:56:19.894305+00:00",
+      "requested_adapter_serial": "FTA6H280",
+      "spi_mode": 0,
+      "spi_hz": 15000000,
+      "expected_sof_sha256": "58d87190ca04fcb3b2c6b9dfce58394dee5cd4be66121dbfcd9a41e9f0770b1b",
+      "tester_sha256": "215747aa4f12723bdbaae541bfd89bf9fe97c3e13dedbafdc70389e1fac06f7f",
+      "suite": "sha256-pcr-extend",
+      "checks": {
+        "transport": {
+          "did_vid_wire": "37305456",
+          "locality0_access": "0xa1"
+        },
+        "startup": {
+          "type": "TPM_SU_CLEAR"
+        },
+        "pcr_extend": {
+          "index": 8,
+          "unchanged_neighbors": [
+            7,
+            9
+          ],
+          "extends": [
+            {
+              "update_counter": 1,
+              "measurement": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+              "pcr8": "bb2275c49f28ad52cae6d55e34a974a58c7a3ba26f976e8ecbbe7a536918dc73"
+            },
+            {
+              "update_counter": 2,
+              "measurement": "fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0",
+              "pcr8": "fac3854ab8330d716a67d92f82e5f22d9cae8d779ad2681d06ee7635306980f9"
+            }
+          ]
+        }
+      },
+      "adapter": {
+        "description": "C232HM-DDHSL-0",
+        "serial": "FTA6H280"
+      },
+      "result": "PASS",
+      "original_report_sha256": "4e561db19369ae16bd44d4fd23e6901358bb5e2451f80ae607c7ff6842b9626a"
+    },
+    {
+      "utc": "2026-12-11T15:56:19.025024+00:00",
+      "requested_adapter_serial": "FTA6H280",
+      "spi_mode": 0,
+      "spi_hz": 15000000,
+      "expected_sof_sha256": "58d87190ca04fcb3b2c6b9dfce58394dee5cd4be66121dbfcd9a41e9f0770b1b",
+      "tester_sha256": "215747aa4f12723bdbaae541bfd89bf9fe97c3e13dedbafdc70389e1fac06f7f",
+      "suite": "startup-hash-pcr-getrandom",
+      "checks": {
+        "transport": {
+          "did_vid_wire": "37305456",
+          "locality0_access": "0xa1"
+        },
+        "startup": {
+          "type": "TPM_SU_CLEAR"
+        },
+        "sha256": {
+          "message": "abc",
+          "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "verified_again_after_getrandom": true
+        },
+        "pcr": {
+          "bank": "SHA-256",
+          "count": 24,
+          "pages": 3,
+          "update_count": 0
+        },
+        "getrandom": {
+          "requested": [
+            32,
+            33
+          ],
+          "returned": [
+            32,
+            32
+          ],
+          "sample_sha256": [
+            "5ef4f4943069a64836751430a83312de14fd477f9a09e65c3fafb315426ee855",
+            "afad9651c73e53d91853e8da25c948ee60fc3537fc0e0fa572efac3ca4a74a1c"
+          ]
+        }
+      },
+      "adapter": {
+        "description": "C232HM-DDHSL-0",
+        "serial": "FTA6H280"
+      },
+      "result": "PASS",
+      "original_report_sha256": "f3ee08a68d31953f7ec7306037efd01bdc49df88700a1b7c0dcaf51cfe7df039"
+    }
+  ],
+  "external_spi_before_flash": [
+    {
+      "suite": "aes-256-cfb128-kat",
+      "spi_hz": 100000,
+      "result": "PASS",
+      "original_report_sha256": "a235b554992eecce4042b5438e757d69224e9edcd13cd638c3be26116466c726"
+    },
+    {
+      "suite": "aes-256-cfb128-kat",
+      "spi_hz": 15000000,
+      "result": "PASS",
+      "original_report_sha256": "a70524278048be5e16d848f23e3e4aec77bb52b9e9d82344017cf94f5d3e99c7"
+    },
+    {
+      "suite": "getrandom-reseed-run",
+      "spi_hz": 15000000,
+      "result": "PASS",
+      "original_report_sha256": "dbf0d822fa77348437ac28adbef62ca1f7bd44be9d374c840e7248366dbb04b4"
+    },
+    {
+      "suite": "live-aes-generation",
+      "spi_hz": 100000,
+      "result": "PASS",
+      "original_report_sha256": "325e82f7d188fca3b8c26fe3977495e3a4c9ebbe8d3e022f96434874d01af685"
+    },
+    {
+      "suite": "live-rsa-generation",
+      "spi_hz": 100000,
+      "result": "PASS",
+      "original_report_sha256": "f321777563469578c730c72ccaf019247a26e44da13842539d46fdae28c5fb76"
+    },
+    {
+      "suite": "sha256-pcr-extend",
+      "spi_hz": 100000,
+      "result": "PASS",
+      "original_report_sha256": "746f7443f667f3184c9816c0c318f055cb077bedb1b12bafd3e603611803fbea"
+    },
+    {
+      "suite": "sha256-pcr-extend",
+      "spi_hz": 15000000,
+      "result": "PASS",
+      "original_report_sha256": "144eabab5a9258ebca2be231c43dfb07c7b938980ee4af5b7d1bf92dcf74c2ce"
+    },
+    {
+      "suite": "startup-hash-pcr-getrandom",
+      "spi_hz": 100000,
+      "result": "PASS",
+      "original_report_sha256": "cc18a89de0a93bce5c277d4a7a08fbd373ca783210d8abbe2105148955be7c57"
+    },
+    {
+      "suite": "startup-hash-pcr-getrandom",
+      "spi_hz": 15000000,
+      "result": "PASS",
+      "original_report_sha256": "4c3eae2d5d4b575ea24e39852b28ab11d4e4fd9e17f28cfde685a3b010850848"
+    }
+  ]
+}

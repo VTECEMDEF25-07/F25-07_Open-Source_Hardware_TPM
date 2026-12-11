@@ -248,7 +248,8 @@ module aes_decipher_block(
   //----------------------------------------------------------------
   // Concurrent connectivity for ports etc.
   //----------------------------------------------------------------
-  assign round     = round_ctr_reg;
+  // Prefetch the initial or next inverse round key on the counter update.
+  assign round     = round_ctr_we ? round_ctr_new : round_ctr_reg;
   assign new_block = {block_w0_reg, block_w1_reg, block_w2_reg, block_w3_reg};
   assign ready     = ready_reg;
 
