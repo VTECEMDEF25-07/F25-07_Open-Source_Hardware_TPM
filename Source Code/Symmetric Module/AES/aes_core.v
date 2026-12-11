@@ -61,7 +61,8 @@ module aes_core(
 
                 input wire [127 : 0]  block,
                 output wire [127 : 0] result,
-                output wire           result_valid
+                output wire           result_valid,
+                output wire           key_scrub_done
                );
 
 
@@ -171,6 +172,7 @@ module aes_core(
                      .round(muxed_round_nr),
                      .round_key(round_key),
                      .ready(key_ready),
+                     .scrub_done(key_scrub_done),
 
                      .sboxw(keymem_sboxw),
                      .new_sboxw(new_sboxw)

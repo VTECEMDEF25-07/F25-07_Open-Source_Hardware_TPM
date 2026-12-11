@@ -261,6 +261,37 @@ def reseed_acceptance(tpm, checks):
         }
 
 
+def pcr_extend_acceptance(tpm, checks):
+    startup(tpm, checks)
+    # PCR 8 is enabled for empty authorization on the engineering profile.
+    # Read PCRs 7, 8 and 9 together to check the neighboring RAM words.
+    read_selection = bytes.fromhex("00000001000b03800300")
+    digest_size = b"\x00\x20"
+    empty = bytes(32)
+
+    def check_pcrs(counter, digest):
+        reply = struct.pack(">I", counter) + read_selection + struct.pack(">I", 3)
+        reply += digest_size + empty + digest_size + digest + digest_size + empty
+        expect(f"TPM2_PCR_Read PCRs 7-9 after {counter} extends",
+               tpm.command(0x17E, read_selection), reply)
+
+    digest = empty
+    check_pcrs(0, digest)
+    checks["pcr_extend"] = {"index": 8, "unchanged_neighbors": [7, 9], "extends": []}
+    # PCR handle, authorization size, empty TPM_RS_PW session, digest count,
+    # and SHA-256 identifier precede the measurement.
+    prefix = bytes.fromhex("000000080000000940000009000000000000000001000b")
+    for count, measurement in enumerate((bytes(range(32)), bytes(range(255, 223, -1))), 1):
+        expect("TPM2_PCR_Extend empty session response",
+               tpm.command(0x182, prefix + measurement, tag=SESSIONS),
+               bytes.fromhex("000000000000010000"))
+        digest = sha256(digest + measurement).digest()
+        check_pcrs(count, digest)
+        checks["pcr_extend"]["extends"].append(
+            {"update_counter": count, "measurement": measurement.hex(), "pcr8": digest.hex()}
+        )
+
+
 def acceptance(tpm, checks):
     startup(tpm, checks)
     message = b"abc"
@@ -387,6 +418,8 @@ def main():
     test_modes.add_argument("--live-rsa", action="store_true", help="Test fresh RSA2048 generation and public/private round trip after Startup")
     test_modes.add_argument("--reseed-run", action="store_true",
                             help="Check 1,026 consecutive 32-byte GetRandom responses after one Startup")
+    test_modes.add_argument("--pcr-extend", action="store_true",
+                            help="Check two real SHA-256 PCR extends and adjacent reset values")
     parser.add_argument("--idle-seconds", type=float, default=0, help="Wait after Startup before testing live key generation")
     parser.add_argument("--quartus-bin", type=Path, default=Path("C:/altera_pro/26.1/quartus/bin64"))
     args = parser.parse_args()
@@ -410,6 +443,8 @@ def main():
         suite = live_mode + "-generation"
     if args.reseed_run:
         suite = "getrandom-reseed-run"
+    if args.pcr_extend:
+        suite = "sha256-pcr-extend"
 
     with args.sof.open("rb") as image:
         sof_sha256 = file_digest(image, "sha256").hexdigest()
@@ -439,6 +474,8 @@ def main():
                     aes_acceptance(tpm, evidence["checks"], quartus_stp)
                 elif args.reseed_run:
                     reseed_acceptance(tpm, evidence["checks"])
+                elif args.pcr_extend:
+                    pcr_extend_acceptance(tpm, evidence["checks"])
                 elif live_mode:
                     startup(tpm, evidence["checks"])
                     evidence["idle_seconds_after_startup"] = args.idle_seconds

@@ -15,7 +15,8 @@
 
 // IP_TYPE: 0 = Generic, 1 = Altera, 2 = reserved Xilinx (unsupported).
 module keygen_pair_check #(parameter IP_TYPE = 0, parameter DEVICE_FAMILY = "Agilex 5",
-    parameter PROTECTED_D_HANDOFF = 0, parameter PROTECTED_WORD_HANDOFF = 0) (
+    parameter PROTECTED_D_HANDOFF = 0, parameter PROTECTED_WORD_HANDOFF = 0,
+    parameter STREAM_MODULUS = 0) (
     input clock_i, input reset_n_i,
     input start_valid_i, output start_ready_o,
     input [1023:0] p_i, input [1023:0] q_i,
@@ -25,8 +26,8 @@ module keygen_pair_check #(parameter IP_TYPE = 0, parameter DEVICE_FAMILY = "Agi
     // must own a protected operand lease; never route these ports to host RAM.
     output private_d_valid_o, input private_d_ready_i,
     output [2047:0] private_d_o,
-    // Alternative protected consumer port. Inputs come from the committed,
-    // leased slot. Checked outputs return directly from the existing RAM.
+    // Word interface for scratch-backed key generation or a leased slot.
+    // Checked outputs return directly from the existing RAM.
     input [31:0] factor_word_i, input word_ready_i,
     output factor_request_o, output d_word_valid_o, output n_word_valid_o,
     output [5:0] word_index_o, output [31:0] checked_word_o
@@ -147,7 +148,7 @@ module keygen_pair_check #(parameter IP_TYPE = 0, parameter DEVICE_FAMILY = "Agi
     assign result_valid_o=reset_n_i && state_reg==RESULT;
     assign n_o=result_valid_o && status_reg==VALID?n_reg:2048'd0;
     assign status_o=result_valid_o?status_reg:4'd0;
-    localparam WORD_MODE = PROTECTED_D_HANDOFF && PROTECTED_WORD_HANDOFF;
+    localparam WORD_MODE = STREAM_MODULUS || (PROTECTED_D_HANDOFF && PROTECTED_WORD_HANDOFF);
     assign factor_request_o = reset_n_i && WORD_MODE && state_reg==LOAD_INPUT;
     assign d_word_valid_o = reset_n_i && WORD_MODE && state_reg==PRIVATE_D_WAIT;
     assign n_word_valid_o = reset_n_i && WORD_MODE && state_reg==OUTPUT_WAIT;

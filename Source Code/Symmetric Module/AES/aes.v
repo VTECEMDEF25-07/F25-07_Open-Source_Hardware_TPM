@@ -26,7 +26,8 @@ module aes (
 
     output wire        ready_o, // core is idle; it also starts high after reset
     output wire        result_valid_o, // a completed block result is available. It remains high until cleared by a subsequent operation or reset
-    output wire [127:0] block_o
+    output wire [127:0] block_o,
+    output wire        key_scrub_done_o
 );
 
     aes_core UNIT_AES_CORE (
@@ -41,6 +42,7 @@ module aes (
         .keylen (keylen_i),
         .block (block_i),
         .result (block_o),
-        .result_valid (result_valid_o)
+        .result_valid (result_valid_o),
+        .key_scrub_done (key_scrub_done_o)
     );
 endmodule

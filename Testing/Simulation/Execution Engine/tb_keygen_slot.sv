@@ -98,6 +98,8 @@ module tb_keygen_slot #(parameter IP_TYPE=0, parameter TEST_CASE=0);
     $display("KEYGEN_PROGRESS cycles=%0d draws=%0d results=%0d",cycles,draws,dut.count);$fflush();
    end
    if(word_valid && word_ready) draws<=draws+1;
+   if((dut.write_result || dut.state==0) && (valid || data!==32'd0))
+    $fatal(1,"Slot read exposed a write or erase cycle");
    if(!valid && (data!==0 || words!==0 || kind!==0)) $fatal(1,"partial private visibility");
    if(valid && (!dut.owned || dut.outcome!=0 || !closed_source)) $fatal(1,"publication without successful terminal and source close");
    if(valid && ready) $fatal(1,"occupied slot admitted reuse");

@@ -1,7 +1,7 @@
 // File: sha_256.v
 // Purpose: Connect the SHA-256 buffering, padding, scheduling, and compression datapath.
 // Original author: Kyra Warncke
-// AI assistance: Codex standardized this header; no implementation change.
+// AI assistance: Codex selected left-aligned buffering and padding for the integrated datapath.
 
 // sha_256.v
 // modules:
@@ -45,7 +45,8 @@ module sha_256 (
     wire schedule_valid, schedule_done, schedule_busy;
     wire [255:0] round_hash;
     wire round_valid, round_busy;
-    reg [511:0] active_block_reg, second_block_reg;
+    reg [511:0] active_block_reg;
+    reg [63:0] second_length_reg;
 
     sha256_controller u_controller (
         .clk_i(clk_i), .reset_n_i(reset_n_i), .start_en_i(start_en_i),
@@ -59,14 +60,14 @@ module sha_256 (
         .capture_second_en_o(capture_second_en), .select_second_en_o(select_second_en),
         .capture_hash_en_o(capture_hash_en), .hash_valid_reg_o(hash_valid_o)
     );
-    input_buffer u_input_buffer (
+    input_buffer #(.LEFT_ALIGNED(1)) u_input_buffer (
         .clk(clk_i), .reset_n(child_reset_n), .data_in(data_in_i),
         .data_valid(buffer_data_valid), .message_end(buffer_message_end),
         .block_out(full_block), .block_valid(full_valid),
         .partial_data(partial_data), .partial_bytes(partial_bytes),
         .partial_valid(partial_valid), .message_length(message_length)
     );
-    padding u_padding (
+    padding #(.LEFT_ALIGNED(1)) u_padding (
         .clk(clk_i), .reset_n(child_reset_n),
         .partial_data(partial_data), .partial_bytes(partial_bytes),
         .partial_valid(partial_valid), .message_length(message_length),
@@ -90,13 +91,14 @@ module sha_256 (
     always @(posedge clk_i or negedge reset_n_i) begin
         if (!reset_n_i) begin
             active_block_reg <= 512'b0;
-            second_block_reg <= 512'b0;
+            second_length_reg <= 64'b0;
             hash_out_reg_o <= 256'b0;
         end else begin
             if (capture_full_en) active_block_reg <= full_block;
             else if (capture_padding_en) active_block_reg <= padded_block;
-            else if (select_second_en) active_block_reg <= second_block_reg;
-            if (capture_second_en) second_block_reg <= padded_block;
+            // The second padding block consists of zeros and the bit length.
+            else if (select_second_en) active_block_reg <= {448'b0, second_length_reg};
+            if (capture_second_en) second_length_reg <= padded_block[63:0];
             if (capture_hash_en) hash_out_reg_o <= round_hash;
         end
     end

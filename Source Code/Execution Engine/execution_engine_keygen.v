@@ -50,7 +50,8 @@ module execution_engine_keygen #(
     assign acquire_reply_valid_o = reset_n_i && acquire_reply_reg;
     assign acquire_code_o = acquire_reply_valid_o ? acquire_code_reg : 4'd0;
     assign reserved_o = reset_n_i && reserved_reg;
-    (* ramstyle = "MLAB" *) reg [31:0] slot [0:128];
+    // Readers are masked during result writes and during the erase sweep.
+    (* ramstyle = "MLAB, no_rw_check" *) reg [31:0] slot [0:128];
     wire active = state==OPEN || state==START || state==RUN || state==CLOSE;
     wire expired = active && elapsed >= WAIT_LIMIT-1;
     wire bad = source_fault_i || failed || expired;

@@ -33,20 +33,28 @@ module pcr_controller #(
     reg [1:0] state;
     reg [511:0] extend_bytes;
     reg [5:0] byte_index;
+    wire load_packet = reset_n && state == IDLE && extend_start && extend_index < PCR_COUNT;
 
     assign busy = state != IDLE;
     assign request_valid = reset_n && state == REQUEST;
     assign hash_data_valid = reset_n && state == STREAM;
-    assign hash_data = hash_data_valid ? extend_bytes[511 - byte_index*8 -: 8] : 8'b0;
+    assign hash_data = hash_data_valid ? extend_bytes[511:504] : 8'b0;
     assign hash_message_end = hash_data_valid && byte_index == 63;
     assign hash_digest_ready = reset_n && state == DIGEST;
     assign write_enable = hash_digest_valid && hash_digest_ready;
     assign write_data = hash_digest;
 
+    // Load both operands on acceptance. Shift only accepted bytes so a
+    // stalled reader sees stable data. The final shift clears the packet.
+    always @(posedge clk)
+        if (load_packet)
+            extend_bytes <= {old_pcr, measurement};
+        else if (hash_data_valid && hash_data_ready)
+            extend_bytes <= {extend_bytes[503:0],8'b0};
+
     always @(posedge clk or negedge reset_n) begin
         if (!reset_n) begin
             state <= IDLE;
-            extend_bytes <= 0;
             byte_index <= 0;
             write_index <= 0;
             done <= 0;
@@ -57,7 +65,6 @@ module pcr_controller #(
             case (state)
                 IDLE: if (extend_start) begin
                     if (extend_index < PCR_COUNT) begin
-                        extend_bytes <= {old_pcr, measurement};
                         write_index <= extend_index;
                         byte_index <= 0;
                         state <= REQUEST;
@@ -68,10 +75,8 @@ module pcr_controller #(
                 end
                 REQUEST: if (request_grant) state <= STREAM;
                 STREAM: if (hash_data_ready) begin
-                    if (hash_message_end) begin
-                        extend_bytes <= 0;
-                        state <= DIGEST;
-                    end else byte_index <= byte_index + 1'b1;
+                    if (hash_message_end) state <= DIGEST;
+                    else byte_index <= byte_index + 1'b1;
                 end
                 DIGEST: if (hash_digest_valid) begin
                     done <= 1;

@@ -208,7 +208,9 @@ module aes_encipher_block(
   //----------------------------------------------------------------
   // Concurrent connectivity for ports etc.
   //----------------------------------------------------------------
-  assign round     = round_ctr_reg;
+  // Present the upcoming round before its state transition. The
+  // synchronous key memory reads it on the edge that advances the counter.
+  assign round     = round_ctr_we ? round_ctr_new : round_ctr_reg;
   assign sboxw     = muxed_sboxw;
   assign new_block = {block_w0_reg, block_w1_reg, block_w2_reg, block_w3_reg};
   assign ready     = ready_reg;
