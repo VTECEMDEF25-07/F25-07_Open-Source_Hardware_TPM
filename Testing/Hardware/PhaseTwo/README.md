@@ -7,7 +7,24 @@ The test controller supplies the internal key-generation and RSA request
 handshakes. Standard TPM object creation, authorization and RSA commands
 remain Phase Three work.
 
-## Measured fit
+## Optimized fit and persistent boot
+
+The December 11 delivery build uses **18,650 of 46,800 ALMs (40%)**, down
+41.4% from the previous fit. It retains 2,048-bit RSA and uses 25,210
+dedicated registers, 37 RAM blocks and eight DSP blocks. Four-corner
+timing passed with worst setup and hold margins of +0.388 ns and
++0.009 ns. Overall Design Closure still reports 60 high-severity Design
+Assistant findings across nine rules, the same counts as the previous fit.
+
+Quartus programmed and verified the MT25QU128 boot flash. After a physical
+power cycle, the board passed the JTAG RSA-2048 known-answer test without a
+SOF download. External SPI at 15 MHz passed Startup, SHA-256, reads of all
+24 PCRs, two chained PCR extensions, GetRandom and AES-256-CFB encryption
+and decryption including 1,024-byte payloads. The
+[cold-boot record](cold_boot_evidence.json) identifies the tested source,
+SOF and JIC and includes the JTAG trace and SPI results.
+
+## Previous measured fit
 
 Quartus Prime Pro 26.1 placed and routed the engineering profile from
 `7ddde59` for the physical DE25. It uses **31,815 of 46,800 ALMs (68%)**,
@@ -35,7 +52,7 @@ diagnostics for clock crossings, reset and I/O paths, and the intentional
 ring oscillators. The build and hardware checks cover the engineering image;
 entropy qualification and TPM conformance require separate evidence.
 
-## Physical results
+## Previous physical results
 
 The programmed SOF SHA-256 was
 `32c5ff434007cbae81dd20690c14ff76736ebb69223a7974b90fce1c6e32a771`.
